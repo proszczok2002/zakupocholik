@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Zakupocholik 1.23 — instrukcja i skróty</title>
+  <title>Zakupocholik 1.24 — instrukcja i skróty</title>
 </head>
 <body>
 <main>
-  <h1>Zakupocholik 1.23 — instrukcja i skróty</h1>
+  <h1>Zakupocholik 1.24 — instrukcja i skróty</h1>
   <p>Dodatek do NVDA dla Chrome i Firefoksa. Ułatwia przeglądanie ofert na OLX, Vinted i Allegro Lokalnie oraz ustawianie filtrów Allegro Lokalnie.</p>
   <h2>Najważniejsze skróty</h2>
   <ul>
@@ -16,12 +16,13 @@
     <li><kbd>NVDA+Alt+S</kbd> przenosi do pola wyszukiwania na OLX, Vinted i Allegro Lokalnie.</li>
     <li><kbd>NVDA+Alt+B</kbd> wraca na tytuł ostatnio otwartej oferty z bieżącej listy. Gdy wrócisz do tej samej listy po otwarciu oferty klawiszem <kbd>Enter</kbd>, dodatek próbuje ustawić kursor automatycznie.</li>
     <li><kbd>NVDA+Alt+W</kbd> odczytuje liczbę wyników OLX, Vinted lub Allegro Lokalnie. Dodatek odczytuje ją też po zastosowaniu filtrów, gdy portal ją podaje. Serwis może podawać wynik przybliżony, np. „ponad 500 wyników”.</li>
-    <li><kbd>NVDA+Shift+Alt+W</kbd> otwiera listę wczytanych ofert na OLX, Vinted lub Allegro Lokalnie. Strzałkami odczytasz tytuły i dostępne szczegóły. <kbd>Enter</kbd> otwiera ofertę, a <kbd>Escape</kbd> zamyka listę.</li>
+    <li><kbd>NVDA+Shift+Alt+W</kbd> otwiera listę wczytanych ofert na OLX, Vinted, Allegro Lokalnie lub AliExpress. Strzałkami odczytasz tytuły i dostępne szczegóły. <kbd>Enter</kbd> otwiera ofertę, a <kbd>Escape</kbd> zamyka listę.</li>
+    <li><kbd>NVDA+Shift+Alt+A</kbd> na AliExpress otwiera wybór <strong>Moje zamówienia</strong> lub <strong>Ustawienia konta</strong>.</li>
     <li><kbd>NVDA+Shift+Alt+L</kbd> otwiera ulubione listy na OLX, Vinted i Allegro Lokalnie, także gdy przeglądarka jest zamknięta.</li>
   </ul>
   <p>Żeby wrócić do instrukcji, naciśnij <kbd>NVDA+N</kbd> i wybierz <strong>Narzędzia → Zakupocholik → Instrukcja i skróty</strong>.</p>
   <h2>Instalacja</h2>
-  <p>Pobierz <code>Zakupocholik-1.23.nvda-addon</code> ze <a href="https://proszczok.pl/zakupocholik/">strony dodatku</a> lub z <a href="https://github.com/proszczok2002/zakupocholik/releases">sekcji wydań na GitHubie</a>. Otwórz plik, potwierdź instalację w NVDA i uruchom NVDA ponownie. Jeśli masz już wydanie z aktualizatorem, użyj polecenia <strong>Sprawdź aktualizacje</strong>.</p>
+  <p>Pobierz paczkę <code>.nvda-addon</code> ze <a href="https://proszczok.pl/zakupocholik/">strony dodatku</a> lub z <a href="https://github.com/proszczok2002/zakupocholik/releases">sekcji wydań na GitHubie</a>. Otwórz plik, potwierdź instalację w NVDA i uruchom NVDA ponownie. Jeśli masz już wydanie z aktualizatorem, użyj polecenia <strong>Sprawdź aktualizacje</strong>.</p>
   <h2>Ulubione listy</h2>
   <ol>
     <li>Otwórz listę wyników na OLX, Vinted lub Allegro Lokalnie i ustaw filtry. Naciśnij <kbd>NVDA+Shift+Alt+L</kbd>.</li>
@@ -42,10 +43,17 @@
   <p>Na listach OLX i Vinted dodatek tworzy nagłówki poziomu 4 z tytułów rozpoznanych ofert, także w wynikach wyszukiwania na ministronach OLX. Linki do polecanych sprzedawców na listach zachowują rolę linku. Nazwy profili są nagłówkami w widokach osób, m.in. w Obserwowanych OLX i wyszukiwarce użytkowników Vinted.</p>
   <p>NVDA może zgłaszać poziom nagłówka przy czytaniu strzałkami i w czytaniu ciągłym. W trybie przeglądania użyj <kbd>H</kbd> i <kbd>Shift+H</kbd> do nawigacji po wszystkich nagłówkach lub <kbd>4</kbd> i <kbd>Shift+4</kbd> do przechodzenia po nagłówkach poziomu 4. Tytuły ofert i nazwy profili znajdziesz także w <kbd>NVDA+F7</kbd> w kategorii <strong>Nagłówki</strong>. <kbd>Enter</kbd> w treści strony otwiera wskazaną ofertę lub profil.</p>
   <p>Jeśli OLX wyświetla w ogłoszeniu dwa nagłówki poziomu 4 o tej samej nazwie i z linkiem do tego samego sprzedawcy, nawigacja nagłówkami prowadzi do pierwszego z nich. Czytanie strzałkami pozwala odczytać treść obu paneli.</p>
+  <p>Na ministronach sprzedawców OLX <kbd>NVDA+Shift+Alt+W</kbd> otwiera listę wczytanych ofert. Na tytule ogłoszenia <kbd>NVDA+Alt+O</kbd> odczytuje dostępną cenę i inne dane karty.</p>
   <h2>Nagłówki na stronie oferty Vinted</h2>
   <p>W pojedynczej ofercie klawisz <kbd>1</kbd> prowadzi do tytułu, a <kbd>2</kbd> do kolejnych sekcji. Jeśli są obecne, dodatek oznacza jako nagłówki <strong>Zdjęcia</strong>, <strong>Cenę</strong>, <strong>Parametry przedmiotu</strong>, <strong>Opis oferty</strong>, <strong>Zakup i kontakt</strong> i <strong>Sprzedającego</strong>. Użyj <kbd>H</kbd> lub listy <strong>Nagłówki</strong> pod <kbd>NVDA+F7</kbd>, żeby zobaczyć również nagłówki strony, na przykład <strong>Wysyłkę</strong>.</p>
   <h2>Okno opisu oferty</h2>
   <p>Na otwartej ofercie OLX, Vinted lub Allegro Lokalnie naciśnij <kbd>NVDA+Alt+O</kbd>. Dodatek otworzy okno z tytułem jako nagłówkiem i opisem sprzedającego bezpośrednio pod nim. Przejdź klawiszem <kbd>Tab</kbd> do przycisku <strong>Skopiuj</strong> i naciśnij <kbd>Enter</kbd>, żeby skopiować tytuł i opis do schowka. Okno pozostaje otwarte. Zamknij je klawiszem <kbd>Esc</kbd>.</p>
+  <h2>AliExpress</h2>
+  <ul>
+    <li>W wynikach wyszukiwania użyj <kbd>3</kbd> i <kbd>Shift+3</kbd>, aby przechodzić po tytułach. <kbd>NVDA+Shift+Alt+W</kbd> pokazuje wczytane karty z linkami do produktów oraz ich ceny, gdy są dostępne. Wybierz produkt strzałkami i naciśnij <kbd>Enter</kbd>.</li>
+    <li>Na stronie produktu naciśnij <kbd>NVDA+Alt+O</kbd>. Dodatek w razie potrzeby rozwija sekcję <strong>Przegląd</strong> i pokazuje dostępny tekst z przyciskiem <strong>Skopiuj</strong>. Gdy tekstu brakuje, w trybie przeglądania przechodzi do specyfikacji, jeśli jest dostępna.</li>
+    <li>W karcie AliExpress użyj <kbd>NVDA+Shift+Alt+A</kbd> lub wybierz <strong>Konto i zamówienia AliExpress</strong> w menu Zakupocholik. Wybierz <strong>Moje zamówienia</strong> lub <strong>Ustawienia konta</strong>. Strona otwiera się w bieżącej karcie. Gdy sesja wygasła, AliExpress poprosi o zalogowanie.</li>
+  </ul>
   <h2>Filtry OLX i Vinted</h2>
   <p>Jeśli w Firefoksie wyniki nie zmieniają się po użyciu przycisku <strong>Zastosuj filtry</strong>, sprawdź, czy masz Zakupocholika 1.12 lub nowszego. Poprawka obejmuje również Allegro Lokalnie.</p>
   <p>Na liście ofert naciśnij <kbd>NVDA+Alt+F</kbd> albo wybierz <strong>Filtry bieżącej listy</strong> w menu Zakupocholik. Na OLX możesz ustawić cenę i zaznaczyć pola <strong>Tylko z przesyłką</strong> i <strong>Tylko ze zdjęciem</strong>, gdy są dostępne. Na Vinted możesz ustawić cenę i sortowanie. Na obu portalach przejdź do listy opcji w grupie <strong>Stan przedmiotu</strong> i zaznacz <kbd>Spacją</kbd> jeden lub kilka stanów dostępnych dla tej listy.</p>

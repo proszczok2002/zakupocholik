@@ -29,9 +29,10 @@ const english = {
     shortcutSections: "Title and sections of a Vinted listing.",
     shortcutFilters: "Set filters for the current OLX, Vinted or Allegro Lokalnie results, including item condition when available. On OLX and Vinted, you can also jump to the site's other filters.",
     shortcutFavorites: "Save and open favorite results with their filters, even when the browser is closed. Press F2 to rename the selected favorite or Delete to remove it after confirmation.",
-    shortcutResultList: "Browse the loaded offers with the arrow keys and press Enter to open the selected offer.",
+    shortcutResultList: "Browse loaded offers, including AliExpress results, and press Enter to open the selected offer.",
     shortcutSearch: "Search field.",
-    shortcutRead: "Reads a summary in search results. On an OLX, Vinted or Allegro Lokalnie listing, opens the title and seller's description with a Copy button.",
+    shortcutRead: "Read a result summary or open the available description of a listing or AliExpress product in a window with a Copy button.",
+    shortcutAliAccount: "On AliExpress, choose My Orders or Account Settings.",
     shortcutBack: "Return to the last opened listing title on the same results page.",
     shortcutCount: "Read the result count when the site provides it. The add-on also announces it after applying filters.",
     install: "Installation",
@@ -72,9 +73,17 @@ function renderRelease() {
     document.getElementById("download-link").href = release.url;
 }
 
+const pageDescription = document.querySelector('meta[name="description"]');
+const polishDescription = pageDescription.content;
+const polishTitle = document.title;
+
 function setLanguage(nextLanguage) {
     language = nextLanguage;
     document.documentElement.lang = language;
+    pageDescription.content = language === "en"
+        ? "Zakupocholik is an NVDA add-on with listing headings for OLX and Vinted, filters for Allegro Lokalnie, and AliExpress product descriptions and account shortcuts."
+        : polishDescription;
+    document.title = language === "en" ? "Zakupocholik for NVDA" : polishTitle;
     for (const entry of translations) {
         const value = language === "en" ? entry.english : entry.polish;
         if (entry.attribute) entry.element.setAttribute(entry.attribute, value);

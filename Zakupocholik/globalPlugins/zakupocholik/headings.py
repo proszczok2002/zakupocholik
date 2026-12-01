@@ -12,7 +12,7 @@ import textInfos
 from textInfos.offsets import Offsets
 from virtualBuffers import VBufStorage_findMatch_word, VirtualBuffer
 
-from .sites import OLX_HOSTS, OLX_OFFER_PATHS, VINTED_HOSTS, is_offer_link, site_url
+from .sites import OLX_HOSTS, OLX_OFFER_PATHS, VINTED_HOSTS, is_offer_link, olx_page, site_url
 
 
 LEVEL = 4
@@ -20,7 +20,6 @@ DESCRIPTION_LEVEL = 2
 DESCRIPTION_CLASS = "u-overflow-hidden"
 VINTED_ACTIONS = frozenset({"Kup teraz", "Zaproponuj cenę", "Zapytaj", "Wyślij wiadomość"})
 VINTED_MEMBER = re.compile(r"^https://(?:www\.)?vinted\.pl/member/[0-9]+(?:[/?#-]|$)")
-OLX_HEADING_HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)?olx\.pl")
 OLX_PROFILE_PATH = re.compile(r"/(?:d/)?oferty/uzytkownik/([a-zA-Z0-9_-]+)/?")
 OLX_WATCHLIST_PATH = re.compile(r"/(?:d/)?obserwowane(?:/|$)")
 VINTED_PROFILE_PATH = re.compile(r"/member/([0-9]+)(?:-[^/]+)?/?")
@@ -91,15 +90,9 @@ class _OfferHeading(browseMode.TextInfoQuickNavItem):
 def _heading_site(url):
     if site_url(url, VINTED_HOSTS):
         return "Vinted"
-    if not isinstance(url, str):
-        return None
-    try:
-        host = urlsplit(url).hostname
-    except ValueError:
-        return None
     # Seller storefronts use their own subdomains. The links in the page
     # identify cards independently of search, category and pagination routes.
-    if host and OLX_HEADING_HOST.fullmatch(host) and site_url(url, {host}):
+    if olx_page(url):
         return "OLX"
     return None
 

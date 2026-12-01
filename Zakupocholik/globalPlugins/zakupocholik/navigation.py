@@ -1,15 +1,18 @@
 from html import escape
+from time import monotonic
 
 from comtypes import COMError
 import controlTypes
+import core
 from exceptions import CallCancelled
 from textInfos import FieldCommand
 import ui
 from virtualBuffers import VBufStorage_findMatch_word
 
+from .browser import browser_page
 from .headings import vinted_description
 from .listings import listing_site, offer_summary
-from .sites import LOCAL_HOSTS, OLX_HOSTS, VINTED_HOSTS, is_offer_link, site_url
+from .sites import LOCAL_HOSTS, OLX_HOSTS, VINTED_HOSTS, aliexpress_listing, is_offer_link, olx_storefront, site_url
 
 
 def _text_with_block_breaks(info):
@@ -64,6 +67,75 @@ def _offer_title(document, site):
     return (heading.label if heading else None) or "Opis oferty"
 
 
+def _show_description(document, site, description):
+    title = escape(_offer_title(document, site))
+    content = "<br>".join(escape(line) for line in description.splitlines())
+    ui.browseableMessage(
+        f"<h1>{title}</h1><p>{content}</p>",
+        "Opis produktu AliExpress" if site == "AliExpress" else f"Opis oferty {site}",
+        isHtml=True,
+        copyButton=True,
+        closeButton=True,
+    )
+
+
+def _aliexpress_section(document, element_id):
+    return next(document._iterNodesByAttribs({
+        "IAccessible2::attribute_id": [element_id],
+    }, nodeType="aliexpressSection"), None)
+
+
+def _aliexpress_description_button(document):
+    section = _aliexpress_section(document, "nav-description")
+    if section is None:
+        return None
+    for button in document._iterNodesByType("button", pos=section.textInfo):
+        if button.textInfo.compareEndPoints(section.textInfo, "startToEnd") >= 0:
+            break
+        field = button.textInfo._getControlFieldAttribs(*button.vbufFieldIdentifier)
+        classes = (field.get("IAccessible2::attribute_class") or "").split()
+        if any(name.startswith("extend--btn--") for name in classes):
+            return button
+    return None
+
+
+def _read_aliexpress_offer(page, deadline=None):
+    document = page.document
+    if deadline is not None:
+        document._aliexpress_description_pending = False
+        current = browser_page()
+        if not page.matches(current) or current.document is not document:
+            return
+    elif getattr(document, "_aliexpress_description_pending", False):
+        return
+    if not document or not document.isReady:
+        ui.message("Poczekaj, aż AliExpress wczyta produkt, i ponów skrót.")
+        return
+
+    try:
+        description = _aliexpress_section(document, "product-description")
+        if description and (text := _text_with_block_breaks(description.textInfo)):
+            _show_description(document, "AliExpress", text)
+            return
+        if deadline is None and (button := _aliexpress_description_button(document)):
+            if obj := button.obj:
+                button.moveTo()
+                obj.doAction()
+                deadline = monotonic() + 5
+                ui.message("Wczytuję opis produktu AliExpress.")
+        if deadline is not None and monotonic() < deadline:
+            document._aliexpress_description_pending = True
+            core.callLater(250, _read_aliexpress_offer, page, deadline)
+            return
+        if not document.passThrough and (specification := _aliexpress_section(document, "nav-specification")):
+            specification.moveTo()
+            ui.message("Brak dostępnego tekstu opisu. Kursor ustawiony na specyfikacji produktu.")
+            return
+    except (CallCancelled, COMError, LookupError, NotImplementedError, OSError):
+        pass
+    ui.message("Nie udało się odczytać tekstu opisu produktu AliExpress.")
+
+
 def focus_search(page):
     site = next((name for name, hosts in (
         ("OLX", OLX_HOSTS), ("Vinted", VINTED_HOSTS), ("Allegro Lokalnie", LOCAL_HOSTS),
@@ -104,6 +176,9 @@ def focus_search(page):
 
 
 def read_offer(page):
+    if page and is_offer_link(page.url, "AliExpress"):
+        _read_aliexpress_offer(page)
+        return
     site = next((name for name in ("OLX", "Vinted", "Allegro Lokalnie")
                  if page and is_offer_link(page.url, name)), None)
     if site:
@@ -111,23 +186,19 @@ def read_offer(page):
         if document and document.isReady:
             try:
                 if description := _offer_description(document, site):
-                    title = escape(_offer_title(document, site))
-                    content = "<br>".join(escape(line) for line in description.splitlines())
-                    ui.browseableMessage(
-                        f"<h1>{title}</h1><p>{content}</p>",
-                        f"Opis oferty {site}",
-                        isHtml=True,
-                        copyButton=True,
-                        closeButton=True,
-                    )
+                    _show_description(document, site, description)
                     return
             except (CallCancelled, COMError, LookupError, OSError):
                 pass
         ui.message("Nie znaleziono opisu. Poczekaj, aż strona oferty się załaduje.")
         return
     site = listing_site(page.url) if page else None
+    if page and aliexpress_listing(page.url):
+        site = "AliExpress"
+    elif page and olx_storefront(page.url):
+        site = "OLX"
     if not site:
-        ui.message("Otwórz listę ofert OLX, Vinted lub Allegro Lokalnie.")
+        ui.message("Otwórz listę ofert OLX, Vinted, Allegro Lokalnie lub AliExpress.")
         return
     document = page.document
     if document and document.isReady:
@@ -137,5 +208,5 @@ def read_offer(page):
                 return
         except (CallCancelled, COMError, LookupError, OSError):
             pass
-    level = 3 if site == "Allegro Lokalnie" else 4
+    level = 3 if site in {"Allegro Lokalnie", "AliExpress"} else 4
     ui.message(f"Przejdź klawiszem {level} na tytuł oferty i spróbuj ponownie.")

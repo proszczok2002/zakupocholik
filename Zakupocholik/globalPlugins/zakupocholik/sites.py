@@ -11,8 +11,11 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 OLX_HOSTS = frozenset({"olx.pl", "www.olx.pl"})
+OLX_PAGE_HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)?olx\.pl")
 VINTED_HOSTS = frozenset({"vinted.pl", "www.vinted.pl"})
 LOCAL_HOSTS = frozenset({"allegrolokalnie.pl", "www.allegrolokalnie.pl"})
+ALIEXPRESS_HOSTS = frozenset({"aliexpress.com", "www.aliexpress.com", "pl.aliexpress.com"})
+ALIEXPRESS_ITEM_PATH = re.compile(r"/item/([0-9]+)\.html")
 OLX_OFFER_PATHS = ("/d/oferta/", "/oferta/")
 START_SORT = "startingTime-desc"
 DISTANCE_SORT = "distanceFrom-asc"
@@ -40,6 +43,25 @@ def _has_offer_path(parts, prefixes):
     return bool(parts and any(parts.path.startswith(path) and parts.path != path for path in prefixes))
 
 
+def olx_page(url):
+    if not isinstance(url, str):
+        return None
+    try:
+        host = urlsplit(url).hostname
+    except ValueError:
+        return None
+    if host and OLX_PAGE_HOST.fullmatch(host):
+        return site_url(url, {host})
+    return None
+
+
+def olx_storefront(url):
+    parts = olx_page(url)
+    return bool(parts and parts.hostname not in OLX_HOSTS and (
+        parts.path in {"", "/", "/home"} or parts.path.startswith("/home/")
+    ))
+
+
 def offer_site(url):
     parts = site_url(url, OLX_HOSTS)
     if parts and not parts.path.startswith(OLX_OFFER_PATHS):
@@ -58,7 +80,23 @@ def is_offer_link(url, site):
         return bool(parts and re.match(r"^/items/[0-9]+(?:[-/]|$)", parts.path))
     if site == "Allegro Lokalnie":
         return _has_offer_path(site_url(url, LOCAL_HOSTS), ("/oferta/",))
+    if site == "AliExpress":
+        return aliexpress_item_id(url) is not None
     return False
+
+
+def aliexpress_item_id(url):
+    parts = site_url(url, ALIEXPRESS_HOSTS)
+    if parts and (item := ALIEXPRESS_ITEM_PATH.fullmatch(parts.path)):
+        return item[1]
+    return None
+
+
+def aliexpress_listing(url):
+    parts = site_url(url, ALIEXPRESS_HOSTS)
+    return bool(parts and (parts.path == "/wholesale" or (
+        parts.path.startswith("/w/wholesale") and parts.path.endswith(".html")
+    )))
 
 
 def allegro_listing(url):

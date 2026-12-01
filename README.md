@@ -1,6 +1,6 @@
 # Zakupocholik
 
-Zakupocholik to polski dodatek do NVDA dla Google Chrome i Firefoksa. Ułatwia przeglądanie ofert, czytanie opisów i ustawianie filtrów na OLX, Vinted i Allegro Lokalnie.
+Zakupocholik to polski dodatek do NVDA dla Google Chrome i Firefoksa. Ułatwia przeglądanie ofert, czytanie opisów i ustawianie filtrów na OLX, Vinted i Allegro Lokalnie. Na AliExpress pomaga otwierać wyniki, czytać opisy produktów oraz przejść do konta i zamówień.
 
 ## Pobieranie i instalacja
 
@@ -22,6 +22,15 @@ Na OLX i Vinted użyj `H` do przechodzenia po nagłówkach lub `4`, by przechodz
 | `NVDA+Alt+W` | Powtarza liczbę wyników, gdy portal ją podaje. Liczba jest odczytywana także po zastosowaniu filtrów. |
 | `NVDA+Shift+Alt+L` | Otwiera ulubione listy wyników z zapisanymi filtrami. |
 | `NVDA+Shift+Alt+W` | Otwiera listę wczytanych ofert. Strzałki przechodzą po ofertach, a Enter otwiera wybraną. |
+
+Na ministronach sprzedawców OLX NVDA+Shift+Alt+W pokazuje wczytane oferty, a NVDA+Alt+O odczytuje dane wskazanej karty.
+
+## AliExpress
+
+- NVDA+Shift+Alt+W otwiera listę wczytanych wyników z tytułami i dostępnymi cenami. Enter otwiera wybrany produkt. Po nagłówkach tytułów na stronie możesz przechodzić klawiszem 3.
+- NVDA+Alt+O otwiera dostępny tekst opisu z przyciskiem **Skopiuj**. W trybie przeglądania przechodzi do specyfikacji, jeśli tekstu brakuje.
+- NVDA+Shift+Alt+A oraz polecenie **Konto i zamówienia AliExpress** otwierają wybór **Moje zamówienia** lub **Ustawienia konta** w bieżącej karcie Chrome lub Firefoksa.
+
 
 ## Ulubione listy
 

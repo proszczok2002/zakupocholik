@@ -32,13 +32,17 @@ from .filter_navigation import catalog_filter_targets, open_catalog_filters, rea
 from .headings import ShopDocument
 from .listings import ListingNavigation, listing_site
 from .navigation import focus_search, read_offer
-from .sites import FilterLoadError, allegro_listing, load_filters, parse_filter_form
+from .sites import ALIEXPRESS_HOSTS, FilterLoadError, allegro_listing, load_filters, parse_filter_form, site_url
 from .updater import UpdateManager
 
 
 FILTER_CACHE_SIZE = 8
 FILTER_CACHE_SECONDS = 180
 SAVED_FILTERS_HINT = " Możesz wczytać filtry z zapisanego pliku HTML w menu Zakupocholik."
+ALIEXPRESS_ACCOUNT_PAGES = (
+    ("Moje zamówienia", "https://www.aliexpress.com/p/order/index.html"),
+    ("Ustawienia konta", "https://www.aliexpress.com/account/setting/index.html"),
+)
 
 
 def _send_address(address):
@@ -75,6 +79,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         super().__init__()
         self._loading = False
         self._catalog_filters_open = False
+        self._aliexpress_account_dialog = None
         self._active = True
         self._filter_cache = {}
         self._navigation = ListingNavigation()
@@ -88,6 +93,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         for label, command in (
             ("Ulubione listy…", self._favorites.open),
             ("Lista wyników wyszukiwania…", self._navigation.show_offers),
+            ("Konto i zamówienia AliExpress…", self._show_aliexpress_account),
             ("Filtry bieżącej listy…", self._request_filters),
             ("Wczytaj filtry Allegro Lokalnie z pliku HTML…", self._request_saved_filters),
             ("Przejdź do pola wyszukiwania", focus_search),
@@ -151,7 +157,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def script_focusSearch(self, gesture):
         focus_search(browser_page())
 
-    @script(description="Odczytaj bieżącą ofertę OLX, Vinted lub Allegro Lokalnie", gesture="kb:NVDA+alt+o")
+    @script(description="Odczytaj bieżącą ofertę lub opis produktu AliExpress", gesture="kb:NVDA+alt+o")
     def script_readOffer(self, gesture):
         read_offer(browser_page())
 
@@ -174,6 +180,42 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     @script(description="Otwórz listę wczytanych wyników wyszukiwania", gesture="kb:NVDA+shift+alt+w")
     def script_showSearchResults(self, gesture):
         wx.CallAfter(self._navigation.show_offers, browser_page())
+
+    @script(description="Otwórz konto i zamówienia AliExpress", gesture="kb:NVDA+shift+alt+a")
+    def script_aliexpressAccount(self, gesture):
+        wx.CallAfter(self._show_aliexpress_account, browser_page())
+
+    def _show_aliexpress_account(self, page):
+        if not self._active:
+            return
+        if self._aliexpress_account_dialog is not None:
+            dialog = self._aliexpress_account_dialog
+            dialog.Raise()
+            if winUser.getForegroundWindow() != dialog.GetHandle():
+                winUser.setForegroundWindow(dialog.GetHandle())
+            return
+        if not (page and site_url(page.url, ALIEXPRESS_HOSTS)):
+            ui.message("Otwórz AliExpress w Chrome lub Firefoksie.")
+            return
+        target = None
+        gui.mainFrame.prePopup()
+        try:
+            with wx.SingleChoiceDialog(
+                gui.mainFrame, "Wybierz stronę i naciśnij Enter.", "Konto i zamówienia AliExpress",
+                [label for label, _ in ALIEXPRESS_ACCOUNT_PAGES],
+            ) as dialog:
+                self._aliexpress_account_dialog = dialog
+                try:
+                    dialog.SetSelection(0)
+                    dialog.FindWindow(wx.ID_OK).SetLabel("Otwórz")
+                    if dialog.ShowModal() == wx.ID_OK and dialog.GetSelection() != wx.NOT_FOUND:
+                        target = ALIEXPRESS_ACCOUNT_PAGES[dialog.GetSelection()][1]
+                finally:
+                    self._aliexpress_account_dialog = None
+        finally:
+            gui.mainFrame.postPopup()
+        if target:
+            core.callLater(120, self._focus_address, target, page, 5)
 
     def _request_filters(self, page):
         site = listing_site(page.url) if page else None
@@ -451,7 +493,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             if attempts:
                 core.callLater(100, self._focus_address, target, page, attempts - 1)
             else:
-                ui.message("Nie udało się wrócić do karty z wynikami.")
+                ui.message("Nie udało się wrócić do karty przeglądarki.")
             return
         KeyboardInputGesture.fromName("control+l").send()
         core.callLater(100, self._load_address, target, page, 8)
@@ -466,9 +508,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if address_focused:
             if _send_address(target):
                 KeyboardInputGesture.fromName("enter").send()
-                self._navigation.wait_for_filtered_count(page, target)
+                if listing_site(target):
+                    self._navigation.wait_for_filtered_count(page, target)
             else:
-                ui.message("Nie udało się wpisać adresu wyników.")
+                ui.message("Nie udało się wpisać adresu w przeglądarce.")
         elif attempts:
             core.callLater(100, self._load_address, target, page, attempts - 1)
         else:

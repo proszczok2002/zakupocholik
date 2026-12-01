@@ -1,4 +1,4 @@
-ZAKUPOCHOLIK 1.23 — INSTRUKCJA
+ZAKUPOCHOLIK 1.24 — INSTRUKCJA
 
 Zakupocholik to dodatek do NVDA. Działa w Google Chrome i Firefoksie.
 
@@ -8,7 +8,7 @@ i działa bez internetu. Na początku instrukcji jest lista skrótów.
 
 1. Instalacja
 
-1. Pobierz plik Zakupocholik-1.23.nvda-addon ze strony
+1. Pobierz paczkę .nvda-addon ze strony
    https://proszczok.pl/zakupocholik/ lub z wydań na GitHubie
    https://github.com/proszczok2002/zakupocholik/releases.
    Otwórz pobrany plik w Eksploratorze.
@@ -32,13 +32,17 @@ tę pozycję ręcznie na liście.
 
 NVDA+Alt+W odczytuje liczbę wyników, jeśli strona ją podaje.
 
-NVDA+Shift+Alt+W otwiera listę wczytanych ofert na OLX, Vinted lub
-Allegro Lokalnie. Strzałkami odczytasz tytuły i dostępne szczegóły,
+NVDA+Shift+Alt+W otwiera listę wczytanych ofert na OLX, Vinted,
+Allegro Lokalnie lub AliExpress. Strzałkami odczytasz tytuły i dostępne szczegóły,
 np. cenę. Enter otwiera wybraną ofertę w przeglądarce, a Escape
 zamyka okno. Polecenie jest też w menu jako „Lista wyników wyszukiwania”.
 Dodatek odczytuje ją również po zastosowaniu filtrów na OLX,
 Vinted i Allegro Lokalnie. Portal może podać liczbę przybliżoną,
 np. „Ponad 500 wyników”.
+
+Na ministronach sprzedawców OLX także użyj NVDA+Shift+Alt+W, aby
+otworzyć listę wczytanych ofert. Na tytule bieżącej oferty NVDA+Alt+O
+odczytuje podaną cenę i inne dostępne dane.
 
 Po otwarciu oferty na Vinted klawiszem Enter użyj 1, żeby przejść do
 tytułu, lub 2, żeby przechodzić po sekcjach. Dodatek oznacza jako
@@ -53,6 +57,20 @@ a tuż pod nim znajdziesz opis sprzedającego.
 Przejdź klawiszem Tab do przycisku „Skopiuj” i naciśnij Enter,
 żeby skopiować tytuł i opis do schowka. Okno pozostaje otwarte.
 Esc zamyka okno.
+
+AliExpress
+
+W wynikach klawisze 3 i Shift+3 prowadzą po nagłówkach produktów.
+NVDA+Shift+Alt+W pokazuje karty z linkami i dostępnymi cenami.
+Gdy otworzysz produkt, użyj NVDA+Alt+O, aby przeczytać opis i w razie
+potrzeby go skopiować. Jeśli strona nie udostępnia tekstu opisu,
+dodatek w trybie przeglądania ustawi kursor na specyfikacji, jeśli jest.
+
+Na stronie AliExpress użyj NVDA+Shift+Alt+A lub wybierz
+„Konto i zamówienia AliExpress” w menu Zakupocholik. Strzałkami
+wybierz „Moje zamówienia” albo „Ustawienia konta” i naciśnij Enter.
+Wybrana strona otwiera się w tej samej karcie Chrome lub Firefoksa.
+AliExpress może poprosić o zalogowanie.
 
 Wszystkie polecenia znajdziesz w menu NVDA+N → Narzędzia → Zakupocholik.
 

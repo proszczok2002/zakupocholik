@@ -20,8 +20,8 @@ import wx
 
 from .browser import browser_page, has_olx_listing_filters
 from .sites import (
-    LOCAL_HOSTS, OLX_HOSTS, VINTED_HOSTS, allegro_listing, is_offer_link, listing_results_key, offer_site,
-    results_site, site_url,
+    LOCAL_HOSTS, OLX_HOSTS, VINTED_HOSTS, allegro_listing, aliexpress_item_id, aliexpress_listing,
+    is_offer_link, listing_results_key, offer_site, olx_storefront, results_site, site_url,
 )
 
 
@@ -51,6 +51,8 @@ def listing_site(url):
 
 
 def _offer_key(url):
+    if item_id := aliexpress_item_id(url):
+        return "aliexpress.com", item_id
     parts = urlsplit(url)
     return parts.hostname.removeprefix("www.") if parts.hostname else "", parts.path.rstrip("/")
 
@@ -69,6 +71,10 @@ def _card_url(link, site, fields):
     if site == "Allegro Lokalnie":
         parts = site_url(url, LOCAL_HOSTS)
         if parts and parts.path.startswith("/oferta/") and "mlc-itembox" in _classes(link):
+            return url
+    elif site == "AliExpress":
+        if (link.get("role") == controlTypes.Role.LINK and "search-card-item" in _classes(link)
+                and is_offer_link(url, site)):
             return url
     elif is_offer_link(url, site):
         if (site != "OLX" or link.get("IAccessible2::attribute_explicit-name") == "true"
@@ -184,7 +190,23 @@ def _vinted_summary(item):
     return label
 
 
-OFFER_SUMMARIES = {"OLX": _olx_summary, "Vinted": _vinted_summary, "Allegro Lokalnie": _local_summary}
+def _aliexpress_summary(item):
+    _, fields = _link_fields(item)
+    title = next((field for field in fields if field.get("role") == controlTypes.Role.HEADING
+                  and field.get("IAccessible2::attribute_tag") == "h3"), None)
+    if title is None or not (label := _text(_field_text_info(item, title).text)):
+        return None
+    sale = next((field for field in fields if any(name.startswith("new--price-sale--")
+                 for name in _classes(field))), None)
+    if sale and (price := _text(_field_text_info(item, sale).text)):
+        return f"{label.rstrip('.')}. Cena: {price}"
+    return label
+
+
+OFFER_SUMMARIES = {
+    "OLX": _olx_summary, "Vinted": _vinted_summary, "Allegro Lokalnie": _local_summary,
+    "AliExpress": _aliexpress_summary,
+}
 
 
 def offer_summary(document, site):
@@ -195,16 +217,24 @@ def offer_summary(document, site):
     return None
 
 
-def _search_result_offers(document, site):
-    path = "items" if site == "Vinted" else "oferta"
-    offers = {}
+def _result_cards(document, site):
+    path = {"Vinted": "items", "AliExpress": "item"}.get(site, "oferta")
     for item in document._iterNodesByAttribs(
         {"IAccessible::value": [VBufStorage_findMatch_word(path)]}, nodeType="shopOfferLink",
     ):
         try:
             link, fields = _link_fields(item)
-            if not (url := _card_url(link, site, fields)):
-                continue
+            if url := _card_url(link, site, fields):
+                yield item, url
+        except (LookupError, ValueError):
+            # A card can disappear from the virtual buffer during enumeration.
+            continue
+
+
+def _search_result_offers(document, site):
+    offers = {}
+    for item, url in _result_cards(document, site):
+        try:
             key = _offer_key(url)
             if key not in offers and (label := OFFER_SUMMARIES[site](item)):
                 offers[key] = (label, url)
@@ -316,16 +346,19 @@ class ListingNavigation:
             if winUser.getForegroundWindow() != self._offer_dialog.GetHandle():
                 winUser.setForegroundWindow(self._offer_dialog.GetHandle())
             return
-        site = results_site(page.url) if page else None
+        storefront = bool(page and olx_storefront(page.url))
+        site = "OLX" if storefront else (results_site(page.url) if page else None)
+        if page and aliexpress_listing(page.url):
+            site = "AliExpress"
         if not site:
-            ui.message("Otwórz listę wyników OLX, Vinted lub Allegro Lokalnie.")
+            ui.message("Otwórz listę wyników OLX, Vinted, Allegro Lokalnie lub AliExpress.")
             return
         document = page.document
         if not (document and document.isReady):
             ui.message("Poczekaj na wczytanie wyników i spróbuj ponownie.")
             return
         try:
-            if site == "OLX" and not has_olx_listing_filters(document):
+            if site == "OLX" and not storefront and not has_olx_listing_filters(document):
                 ui.message("Otwórz listę wyników OLX.")
                 return
             offers = _search_result_offers(document, site)
@@ -371,13 +404,19 @@ class ListingNavigation:
             ui.message("Karta wyników się zmieniła. Otwórz listę ofert ponownie.")
             return
         try:
-            for item in page.document._iterNodesByAttribs({"IAccessible::value": [url]}, nodeType="shopOfferLink"):
-                link, fields = _link_fields(item)
-                if _card_url(link, site, fields) == url:
-                    self._remember(self.visits, page.window, Visit(urldefrag(page.url)[0], _offer_key(url)))
+            target = _offer_key(url)
+            for item, candidate in _result_cards(page.document, site):
+                if _offer_key(candidate) == target:
+                    self._remember(self.visits, page.window, Visit(urldefrag(page.url)[0], target))
+                    if link_object := item.obj:
+                        try:
+                            link_object.doAction()
+                            return
+                        except NotImplementedError:
+                            pass
                     item.activate()
                     return
-        except (CallCancelled, COMError, LookupError, OSError):
+        except (CallCancelled, COMError, LookupError, NotImplementedError, OSError):
             pass
         ui.message("Wybranej oferty nie ma już w bieżących wynikach.")
 
