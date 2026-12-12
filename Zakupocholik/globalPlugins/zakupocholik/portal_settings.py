@@ -56,6 +56,7 @@ OPTIONS = {
     "Pepper.pl": (
         ("Nagłówki", {
             "posts": "Dodawaj nagłówki wpisów na głównej liście",
+            "sections": "Dodawaj nagłówki sekcji Podobne oferty i Komentarze",
             "recommended": "Dodawaj nagłówki polecanych i powiązanych wpisów",
             "comments": "Dodawaj nagłówki komentarzy",
             "replies": "Dodawaj nagłówki odpowiedzi",

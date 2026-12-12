@@ -26,6 +26,7 @@ from .sites import (
 
 LEVEL = 4
 DESCRIPTION_LEVEL = 2
+HEADING_LEVELS = {f"heading{level}": level for level in range(1, 7)}
 DESCRIPTION_CLASS = "u-overflow-hidden"
 VINTED_ACTIONS = frozenset({"Kup teraz", "Zaproponuj cenę", "Zapytaj", "Wyślij wiadomość"})
 VINTED_MEMBER = re.compile(r"^https://(?:www\.)?vinted\.pl/member/[0-9]+(?:[/?#-]|$)")
@@ -35,6 +36,21 @@ VINTED_PROFILE_PATH = re.compile(r"/member/([0-9]+)(?:-[^/]+)?/?")
 VINTED_PROFILE_VIEW_PATH = re.compile(r"/member/(?:general/search|following|followers|[0-9]+(?:-[^/]+)?)(?:/|$)")
 VINTED_ITEM_PATH = re.compile(r"/items/([0-9]+)(?:-[^/]+)?/?")
 PEPPER_COMMENT_ID = re.compile(r"(comment|reply)-([0-9]+)")
+PEPPER_COMMENTS_LEVEL = 2
+PEPPER_RELATED_LEVEL = 3
+PEPPER_COMMENTS_TITLE = re.compile(r"(?:[0-9][0-9 ]* )?komentarz(?:e|y)?", re.IGNORECASE)
+PEPPER_COMMENTS_IDS = ("comments", "thread-comments")
+PEPPER_RELATED_WIDGET = "exploreMoreRelatedWidget"
+PEPPER_RELATED_TITLES = {
+    "sprawdź również": "Podobne oferty",
+    "podobne oferty": "Podobne oferty",
+    "podobne okazje": "Podobne oferty",
+    "powiązane oferty": "Podobne oferty",
+    "powiązane okazje": "Podobne oferty",
+    "podobne kupony": "Podobne kupony",
+    "podobne dyskusje": "Podobne dyskusje",
+    "powiązane dyskusje": "Podobne dyskusje",
+}
 PEPPER_CARD_CLAMP = frozenset({"overflow--clamp-s-2", "overflow--clamp-s-3"})
 PEPPER_MORE_REPLIES = re.compile(r"(?:Zobacz więcej|Pokaż(?: więcej)?) odpowiedzi(?: \([0-9]+\))?", re.IGNORECASE)
 VINTED_DETAILS = re.compile(
@@ -121,7 +137,7 @@ class _HeadingCache(NamedTuple):
     sections: tuple[_OfferHeading, ...]
     entries: tuple[_OfferHeading, ...]
     entry_ids: set[tuple[str, str]]
-    repeated: set[tuple[int, int]]
+    hidden_native: set[tuple[int, int]]
     pepper_comments: tuple[_PepperCommentHeading, ...]
 
 
@@ -309,7 +325,7 @@ def _pepper_post_heading(item, destination, link, fields, plain_parts, current, 
     recommended = current is not None or "thread-title" not in classes or any(
         field.get("landmark") == "complementary"
         or field.get("IAccessible2::attribute_tag") == "aside"
-        or field.get("IAccessible2::attribute_id") == "exploreMoreRelatedWidget"
+        or field.get("IAccessible2::attribute_id") == PEPPER_RELATED_WIDGET
         for field in fields
     )
     if ("recommended" if recommended else "posts") not in options:
@@ -346,6 +362,75 @@ def _pepper_comment_ids(fields):
 def _pepper_parent_at(info):
     fields, _, _ = _link_content(info.getTextWithFields())
     return next((match[2] for match in reversed(_pepper_comment_ids(fields)) if match[1] == "comment"), None)
+
+
+def _pepper_related_heading(document, cards, label):
+    for card in sorted(cards):
+        fields, _, _ = _link_content(card.textInfo.getTextWithFields())
+        group = next(
+            (field for field in fields
+             if field.get("IAccessible2::attribute_id") == PEPPER_RELATED_WIDGET
+             or "card--type-horizontal" in _field_classes(field)),
+            None,
+        )
+        if group is not None:
+            info = _field_text_info(document, card, group)
+            info.collapse()
+            if info.compareEndPoints(card.textInfo, "startToStart") == 0:
+                # Leave the first card reachable with the next H.
+                info.move(textInfos.UNIT_CHARACTER, -1)
+            return _OfferHeading(document, info, _field_identifier(group), label, PEPPER_RELATED_LEVEL)
+    return None
+
+
+def _pepper_sections(document, post, native, cards, comments):
+    sections = []
+    hidden_native = set()
+    has_comments = False
+    has_related = False
+    for item in native:
+        title = " ".join(item.label.split())
+        related = PEPPER_RELATED_TITLES.get(title.casefold())
+        is_comments = PEPPER_COMMENTS_TITLE.fullmatch(title)
+        if not (is_comments or related):
+            continue
+        fields, _, _ = _link_content(item.textInfo.getTextWithFields())
+        if _pepper_comment_ids(fields) or any(
+            field.get("landmark") in NAVIGATION_LANDMARKS or "userHtml-content" in _field_classes(field)
+            for field in fields
+        ):
+            continue
+        if is_comments:
+            has_comments = True
+            level = PEPPER_COMMENTS_LEVEL
+            label = title
+        else:
+            has_related = True
+            level = PEPPER_RELATED_LEVEL
+            label = related
+        identifier = item.vbufFieldIdentifier
+        attrs = item.textInfo._getControlFieldAttribs(*identifier)
+        if label != title or str(attrs.get("level")) != str(level):
+            hidden_native.add(identifier)
+            sections.append(_OfferHeading(document, item.textInfo, identifier, label, level))
+
+    if not has_related:
+        label = "Podobne dyskusje" if post[0] == "dyskusji" else "Podobne oferty"
+        if related_heading := _pepper_related_heading(document, cards, label):
+            sections.append(related_heading)
+    if not has_comments:
+        anchor = next(document._iterNodesByAttribs({
+            "IAccessible2::attribute_id": list(PEPPER_COMMENTS_IDS),
+        }, nodeType="pepperCommentsSection"), None)
+        if anchor is not None:
+            info = anchor.textInfo.copy()
+            info.collapse()
+            if comments and info.compareEndPoints(comments[0].textInfo, "startToStart") == 0:
+                info.move(textInfos.UNIT_CHARACTER, -1)
+            sections.append(_OfferHeading(
+                document, info, anchor.vbufFieldIdentifier, "Komentarze", PEPPER_COMMENTS_LEVEL,
+            ))
+    return tuple(sorted(sections)), hidden_native
 
 
 def _short_excerpt(text, limit):
@@ -645,7 +730,7 @@ def _buffer_class(base):
             if navigation is not None:
                 navigation.schedule(self)
 
-        def _shopping_headings(self, *, sections_only=False):
+        def _shopping_headings(self, *, level=None):
             if not self.isReady:
                 return None
             try:
@@ -654,10 +739,12 @@ def _buffer_class(base):
                 if site is None:
                     return None
                 vinted_offer = site == "Vinted" and is_offer_link(url, site)
-                if sections_only and not vinted_offer:
+                options = enabled_portal_options("Pepper.pl" if site == "Pepper" else site)
+                post = pepper_post(url) if site == "Pepper" else None
+                pepper_sections = post is not None and "sections" in options
+                if level not in (None, LEVEL) and not (vinted_offer and level == DESCRIPTION_LEVEL or pepper_sections):
                     return None
                 # Newly loaded cards can be visible in the buffer before its update callback.
-                options = enabled_portal_options("Pepper.pl" if site == "Pepper" else site)
                 cache_key = url, self.makeTextInfo(textInfos.POSITION_ALL)._endOffset, options
                 cached = getattr(self, "_shopping_heading_cache", None)
                 if cached and cached.key == cache_key:
@@ -667,20 +754,30 @@ def _buffer_class(base):
                 except (CallCancelled, COMError, LookupError, OSError):
                     sections = ()
                 occupied = {section.vbufFieldIdentifier for section in sections}
-                entries = _entry_headings(self, site, url, occupied, options)
+                entry_options = options | {"recommended"} if pepper_sections else options
+                entries = _entry_headings(self, site, url, occupied, entry_options)
+                hidden_native = set()
                 pepper_comments = ()
-                if site == "Pepper" and pepper_post(url):
+                if post is not None:
                     pepper_comments = tuple(_pepper_comment_headings(self, excerpts="excerpts" in options))
+                    if pepper_sections:
+                        try:
+                            sections, hidden_native = _pepper_sections(
+                                self, post, super()._iterNodesByType("heading"), entries, pepper_comments,
+                            )
+                        except (CallCancelled, COMError, LookupError, OSError):
+                            pass
+                        if "recommended" not in options:
+                            entries.clear()
                     entries.extend(item for item in pepper_comments
                                    if item.label and not item.native_heading
                                    and ("replies" if item.is_reply else "comments") in options)
                 entry_ids = {tuple(map(str, entry.vbufFieldIdentifier)) for entry in entries}
-                repeated = set()
                 if site == "OLX" and is_offer_link(url, site):
                     # OLX can render two copies of the same native seller heading.
-                    repeated = _repeated_olx_seller_heading_ids(super()._iterNodesByType(f"heading{LEVEL}"))
+                    hidden_native = _repeated_olx_seller_heading_ids(super()._iterNodesByType(f"heading{LEVEL}"))
                 self._shopping_heading_cache = _HeadingCache(
-                    cache_key, sections, tuple(sorted(entries)), entry_ids, repeated, pepper_comments,
+                    cache_key, sections, tuple(sorted(entries)), entry_ids, hidden_native, pepper_comments,
                 )
                 return self._shopping_heading_cache
             except (CallCancelled, COMError, LookupError, OSError):
@@ -688,25 +785,20 @@ def _buffer_class(base):
 
         def _iterNodesByType(self, itemType, direction="next", pos=None):
             native = super()._iterNodesByType(itemType, direction, pos)
-            if (itemType not in {"heading", f"heading{DESCRIPTION_LEVEL}", f"heading{LEVEL}"}
-                    or direction not in {"next", "previous"}):
+            level = HEADING_LEVELS.get(itemType)
+            if (itemType != "heading" and level is None) or direction not in {"next", "previous"}:
                 return native
-            cached = self._shopping_headings(sections_only=itemType == f"heading{DESCRIPTION_LEVEL}")
+            cached = self._shopping_headings(level=level)
             if cached is None:
                 return native
-            if cached.repeated:
-                native = (heading for heading in native if heading.vbufFieldIdentifier not in cached.repeated)
-            if itemType == f"heading{DESCRIPTION_LEVEL}":
-                groups = (cached.sections,)
-            elif itemType == f"heading{LEVEL}":
-                groups = (cached.entries,)
-            else:
-                groups = (cached.sections, cached.entries)
+            if cached.hidden_native:
+                native = (heading for heading in native if heading.vbufFieldIdentifier not in cached.hidden_native)
             step = 1 if direction == "next" else -1
             items = [
                 (heading for heading in group[::step]
-                 if pos is None or heading.textInfo.compareEndPoints(pos, "startToStart") * step > 0)
-                for group in groups
+                 if (level is None or heading.level == level)
+                 and (pos is None or heading.textInfo.compareEndPoints(pos, "startToStart") * step > 0))
+                for group in (cached.sections, cached.entries)
             ]
             return browseMode.mergeQuickNavItemIterators((native, *items), direction)
 

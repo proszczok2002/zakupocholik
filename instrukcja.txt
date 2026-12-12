@@ -1,4 +1,4 @@
-ZAKUPOCHOLIK 1.26 — INSTRUKCJA
+ZAKUPOCHOLIK 1.27 — INSTRUKCJA
 
 Zakupocholik to dodatek do NVDA. Działa w Google Chrome i Firefoksie.
 
@@ -107,9 +107,14 @@ do pola „Wyszukaj sklep”. NVDA+Shift+Alt+W pokazuje karty kuponów
 i ofert. Po wybraniu karty Enter przenosi kursor do jej nagłówka.
 Klawiszami H, 3 i 4 przejdziesz po nagłówkach portalu.
 
-W otwartym wpisie przejdź do sekcji Komentarze. Nagłówki wypowiedzi
-zaczynają się od dostępnego nicku autora albo treści. Nagłówek
-odpowiedzi wskazuje również, do kogo się odnosi. W „Ustawieniach
+W otwartym wpisie naciśnij 2 w trybie przeglądania, aby z opisu
+przejść do sekcji Komentarze. Nagłówek Podobne oferty ma poziom 3,
+a nagłówki poszczególnych ofert i wypowiedzi dodawane przez dodatek
+mają poziom 4. Opcja „Dodawaj nagłówki sekcji Podobne oferty
+i Komentarze” jest domyślnie zaznaczona w ustawieniach Pepper.pl.
+
+Nagłówki wypowiedzi zaczynają się od dostępnego nicku autora albo
+treści. Nagłówek odpowiedzi wskazuje również, do kogo się odnosi. W „Ustawieniach
 portali” na zakładce Pepper.pl możesz osobno zaznaczyć główną listę,
 polecane wpisy, komentarze, odpowiedzi i fragmenty wypowiedzi. Pełny tekst
 czytaj strzałkami. Po „Zobacz więcej odpowiedzi” w trybie przeglądania
