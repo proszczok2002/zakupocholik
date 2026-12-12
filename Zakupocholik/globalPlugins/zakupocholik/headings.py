@@ -1,6 +1,7 @@
 from functools import cache
 import re
 from time import monotonic
+from typing import NamedTuple
 from urllib.parse import urlsplit
 
 import api
@@ -13,8 +14,10 @@ from NVDAObjects import NVDAObject
 import speech
 import textInfos
 from textInfos.offsets import Offsets
+import ui
 from virtualBuffers import VBufStorage_findMatch_word, VirtualBuffer
 
+from .portal_settings import enabled_portal_options
 from .sites import (
     OLX_HOSTS, OLX_OFFER_PATHS, PEPPER_HOSTS, PEPPER_POST_SECTIONS, VINTED_HOSTS, is_offer_link, olx_page,
     pepper_post, site_url,
@@ -57,6 +60,14 @@ NON_TITLE_CONTENT = frozenset({controlTypes.Role.GRAPHIC, controlTypes.Role.BUTT
 VINTED_RATING_CLASS = "web_ui__Rating__rating"
 VINTED_PROFILE_CELL = "web_ui__Cell__link"
 VINTED_NO_REVIEWS = re.compile(r"[\s,]*(?:brak opinii|no reviews(?: yet)?)\.?\s*$", re.IGNORECASE)
+VINTED_SECTION_OPTIONS = {
+    "Zdjęcia": "photos",
+    "Cena": "priceSection",
+    "Parametry przedmiotu": "details",
+    "Opis oferty": "description",
+    "Zakup i kontakt": "contact",
+    "Sprzedający": "seller",
+}
 
 
 class _OfferHeading(browseMode.TextInfoQuickNavItem):
@@ -97,10 +108,21 @@ class _OfferHeading(browseMode.TextInfoQuickNavItem):
 
 
 class _PepperCommentHeading(_OfferHeading):
-    def __init__(self, document, info, identifier, label, comment_id, parent_id):
+    def __init__(self, document, info, identifier, label, comment_id, parent_id, is_reply, native_heading):
         super().__init__(document, info, identifier, label)
         self.comment_id = comment_id
         self.parent_id = parent_id
+        self.is_reply = is_reply
+        self.native_heading = native_heading
+
+
+class _HeadingCache(NamedTuple):
+    key: tuple[str, int, frozenset[str]]
+    sections: tuple[_OfferHeading, ...]
+    entries: tuple[_OfferHeading, ...]
+    entry_ids: set[tuple[str, str]]
+    repeated: set[tuple[int, int]]
+    pepper_comments: tuple[_PepperCommentHeading, ...]
 
 
 def _heading_site(url):
@@ -176,7 +198,7 @@ def _first_title(text, site, kind):
     return None
 
 
-def _link_heading(item, site, current):
+def _link_heading(item, site, current, options):
     fields, plain_parts, text = _link_content(item.textInfo.getTextWithFields())
     document_id, node_id = map(str, item.vbufFieldIdentifier)
     link = next((field for field in fields if field.get("controlIdentifier_docHandle") == document_id
@@ -192,7 +214,9 @@ def _link_heading(item, site, current):
     if any(field.get("role") == controlTypes.Role.HEADING for field in fields):
         return destination, 4, None
     if site == "Pepper":
-        return _pepper_post_heading(item, destination, link, fields, plain_parts)
+        return _pepper_post_heading(item, destination, link, fields, plain_parts, current, options)
+    if ("profiles" if kind == "profile" else "posts") not in options:
+        return None
     classes = (link.get("IAccessible2::attribute_class") or "").split()
     if site == "Vinted" and kind == "profile" and VINTED_PROFILE_CELL in classes:
         # The member name precedes the review summary. NVDA can combine the
@@ -248,9 +272,9 @@ def _repeated_olx_seller_heading_ids(headings):
     return repeated
 
 
-def _entry_headings(document, site, url, occupied):
+def _entry_headings(document, site, url, occupied, options):
     current = _heading_destination(url, site)
-    include_profiles = site != "Pepper" and _include_profile_headings(url, site)
+    include_profiles = site != "Pepper" and "profiles" in options and _include_profile_headings(url, site)
     if site == "Pepper":
         paths = PEPPER_POST_SECTIONS
     else:
@@ -265,7 +289,7 @@ def _entry_headings(document, site, url, occupied):
         if link.vbufFieldIdentifier in occupied:
             continue
         try:
-            candidate = _link_heading(link, site, current)
+            candidate = _link_heading(link, site, current, options)
         except (CallCancelled, COMError, LookupError, OSError):
             continue
         if candidate:
@@ -274,17 +298,22 @@ def _entry_headings(document, site, url, occupied):
                 continue
             if destination not in selected or priority > selected[destination][0]:
                 selected[destination] = (priority, title, link)
-    entries = [
+    return [
         _OfferHeading(document, link.textInfo, link.vbufFieldIdentifier, title)
         for _, title, link in selected.values() if title
     ]
-    if site == "Pepper" and current:
-        entries.extend(_pepper_comment_headings(document))
-    return tuple(sorted(entries))
 
 
-def _pepper_post_heading(item, destination, link, fields, plain_parts):
+def _pepper_post_heading(item, destination, link, fields, plain_parts, current, options):
     classes = _field_classes(link)
+    recommended = current is not None or "thread-title" not in classes or any(
+        field.get("landmark") == "complementary"
+        or field.get("IAccessible2::attribute_tag") == "aside"
+        or field.get("IAccessible2::attribute_id") == "exploreMoreRelatedWidget"
+        for field in fields
+    )
+    if ("recommended" if recommended else "posts") not in options:
+        return None
     if "thread-title" in classes:
         priority = 3
         # This is the site's title link. A real title can start with a slash.
@@ -325,7 +354,7 @@ def _short_excerpt(text, limit):
     return text[:limit - 1].rstrip() + "…"
 
 
-def _pepper_comment_headings(document):
+def _pepper_comment_headings(document, excerpts):
     items = document._iterNodesByAttribs({
         "IAccessible2::attribute_class": [VBufStorage_findMatch_word("comment")],
         "IAccessible2::attribute_tag": ["article"],
@@ -353,24 +382,25 @@ def _pepper_comment_headings(document):
                 header.append(field)
             author = next((field for field in header if field.get("role") in {controlTypes.Role.BUTTON, controlTypes.Role.LINK}
                            and "overflow--ellipsis" in _field_classes(field)), None)
-            kind = "Odpowiedź" if identity[1] == "reply" else "Komentarz"
             name = " ".join(_field_text_info(document, item, author).text.split()) if author else ""
-            label = f"{kind} — {name}" if name else kind
             identifier = _field_identifier(body) if body else item.vbufFieldIdentifier
             info = _field_text_info(document, item, body) if body else item.textInfo
-            preview = " ".join(info.text.split()).strip(" \u200b\ufffc") if body else ""
-            if identity[1] == "comment":
+            preview = " ".join(info.text.split()).strip(" \u200b\ufffc") if body and excerpts else ""
+            label = name
+            is_reply = identity[1] == "reply"
+            if not is_reply:
                 snippet = f"„{_short_excerpt(preview, 38)}”" if preview else ""
                 parents[identity[2]] = " ".join(filter(None, (name, snippet)))
-            elif parent := parents.get(parent_id):
-                label += f", pod komentarzem {parent}"
+            else:
+                context = f"odpowiedź do {parent}" if (parent := parents.get(parent_id)) else "odpowiedź"
+                label = f"{name}, {context}" if name else context[0].upper() + context[1:]
             if preview:
-                label += ". " + _short_excerpt(preview, 100)
+                label = ". ".join(filter(None, (label, _short_excerpt(preview, 100))))
         except (CallCancelled, COMError, LookupError, OSError, StopIteration, ValueError):
             continue
         seen.add(identity[2])
-        if not any(field.get("role") == controlTypes.Role.HEADING for field in header):
-            yield _PepperCommentHeading(document, info, identifier, label, identity[2], parent_id)
+        native_heading = any(field.get("role") == controlTypes.Role.HEADING for field in header)
+        yield _PepperCommentHeading(document, info, identifier, label, identity[2], parent_id, is_reply, native_heading)
 
 
 def _description_field(item):
@@ -436,7 +466,7 @@ def vinted_description(document):
     return item.description if item else None
 
 
-def _vinted_sections(document):
+def _vinted_sections(document, options):
     result = {}
     main = next(document._iterNodesByAttribs({
         "IAccessible2::attribute_class": [VBufStorage_findMatch_word("item-information")],
@@ -483,14 +513,13 @@ def _vinted_sections(document):
                     label = "Sprzedający"
             elif any(name.endswith("_item-thumbnail") for name in classes):
                 label = "Zdjęcia"
-            if label and label not in result:
+            if label and label not in result and VINTED_SECTION_OPTIONS[label] in options:
                 identifier = _field_identifier(field)
                 info = info if info is not None else _field_text_info(document, main, field)
                 result[label] = _OfferHeading(document, info, identifier, label, DESCRIPTION_LEVEL)
-    description = _description_item(document)
-    if description:
+    if "description" in options and (description := _description_item(document)):
         result[description.label] = description
-    return sorted(result.values())
+    return tuple(sorted(result.values()))
 
 
 def _field_identifier(field):
@@ -520,7 +549,7 @@ def _buffer_class(base):
                 return native
             data = self.obj._shopping_headings()
             identifier = attrs.get("controlIdentifier_docHandle"), attrs.get("controlIdentifier_ID")
-            if data is None or identifier not in data[3]:
+            if data is None or identifier not in data.entry_ids:
                 return native
             # Announce the heading alongside the original control or comment text.
             field = textInfos.ControlField(
@@ -563,8 +592,7 @@ def _buffer_class(base):
             cache = self._shopping_headings()
             if not parent_id or cache is None:
                 return
-            previous = {item.comment_id for item in cache[2]
-                        if isinstance(item, _PepperCommentHeading) and item.parent_id == parent_id}
+            previous = {item.comment_id for item in cache.pepper_comments if item.parent_id == parent_id}
             request = self.documentURL, parent_id, previous, monotonic() + 5
             self._pepper_reply_request = request
             core.callLater(150, self._focus_pepper_reply, request)
@@ -579,8 +607,8 @@ def _buffer_class(base):
                         or self.documentURL != url or getattr(api.getFocusObject(), "treeInterceptor", None) is not self):
                     return
                 cache = self._shopping_headings()
-                reply = next((item for item in cache[2] if isinstance(item, _PepperCommentHeading)
-                              and item.parent_id == parent_id and item.comment_id not in previous), None) if cache else None
+                reply = next((item for item in cache.pepper_comments
+                              if item.parent_id == parent_id and item.comment_id not in previous), None) if cache else None
                 if reply is None:
                     self._pepper_reply_request = request
                     core.callLater(150, self._focus_pepper_reply, request)
@@ -597,7 +625,10 @@ def _buffer_class(base):
                     return
                 speech.cancelSpeech()
                 reply.moveTo()
-                reply.report()
+                if tuple(map(str, reply.vbufFieldIdentifier)) in cache.entry_ids:
+                    reply.report()
+                else:
+                    ui.message(reply.label)
             except (CallCancelled, COMError, LookupError, OSError):
                 return
 
@@ -626,22 +657,31 @@ def _buffer_class(base):
                 if sections_only and not vinted_offer:
                     return None
                 # Newly loaded cards can be visible in the buffer before its update callback.
-                cache_key = url, self.makeTextInfo(textInfos.POSITION_ALL)._endOffset
+                options = enabled_portal_options("Pepper.pl" if site == "Pepper" else site)
+                cache_key = url, self.makeTextInfo(textInfos.POSITION_ALL)._endOffset, options
                 cached = getattr(self, "_shopping_heading_cache", None)
-                if cached and cached[0] == cache_key:
+                if cached and cached.key == cache_key:
                     return cached
                 try:
-                    sections = _vinted_sections(self) if vinted_offer else ()
+                    sections = _vinted_sections(self, options) if vinted_offer else ()
                 except (CallCancelled, COMError, LookupError, OSError):
                     sections = ()
                 occupied = {section.vbufFieldIdentifier for section in sections}
-                entries = _entry_headings(self, site, url, occupied)
+                entries = _entry_headings(self, site, url, occupied, options)
+                pepper_comments = ()
+                if site == "Pepper" and pepper_post(url):
+                    pepper_comments = tuple(_pepper_comment_headings(self, excerpts="excerpts" in options))
+                    entries.extend(item for item in pepper_comments
+                                   if item.label and not item.native_heading
+                                   and ("replies" if item.is_reply else "comments") in options)
                 entry_ids = {tuple(map(str, entry.vbufFieldIdentifier)) for entry in entries}
                 repeated = set()
                 if site == "OLX" and is_offer_link(url, site):
                     # OLX can render two copies of the same native seller heading.
                     repeated = _repeated_olx_seller_heading_ids(super()._iterNodesByType(f"heading{LEVEL}"))
-                self._shopping_heading_cache = (cache_key, sections, entries, entry_ids, repeated)
+                self._shopping_heading_cache = _HeadingCache(
+                    cache_key, sections, tuple(sorted(entries)), entry_ids, repeated, pepper_comments,
+                )
                 return self._shopping_heading_cache
             except (CallCancelled, COMError, LookupError, OSError):
                 return None
@@ -654,15 +694,14 @@ def _buffer_class(base):
             cached = self._shopping_headings(sections_only=itemType == f"heading{DESCRIPTION_LEVEL}")
             if cached is None:
                 return native
-            _, sections, entries, _, repeated = cached
-            if repeated:
-                native = (heading for heading in native if heading.vbufFieldIdentifier not in repeated)
+            if cached.repeated:
+                native = (heading for heading in native if heading.vbufFieldIdentifier not in cached.repeated)
             if itemType == f"heading{DESCRIPTION_LEVEL}":
-                groups = (sections,)
+                groups = (cached.sections,)
             elif itemType == f"heading{LEVEL}":
-                groups = (entries,)
+                groups = (cached.entries,)
             else:
-                groups = (sections, entries)
+                groups = (cached.sections, cached.entries)
             step = 1 if direction == "next" else -1
             items = [
                 (heading for heading in group[::step]

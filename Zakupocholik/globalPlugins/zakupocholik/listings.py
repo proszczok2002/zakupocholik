@@ -20,6 +20,7 @@ import wx
 
 from .browser import browser_page, has_olx_listing_filters
 from .headings import _link_content
+from .portal_settings import enabled_portal_options, portal_option
 from .sites import (
     LOCAL_HOSTS, OLX_HOSTS, PEPPER_HOSTS, PEPPER_POST_SECTIONS, VINTED_HOSTS, allegro_listing, aliexpress_item_id,
     aliexpress_listing, is_offer_link, listing_results_key, offer_site, olx_storefront, pepper_coupon_listing, pepper_listing,
@@ -28,8 +29,10 @@ from .sites import (
 
 
 NUMBER = r"[0-9][0-9 \u00a0\u202f]*"
-VINTED_PRICE = rf"{NUMBER}[.,][0-9]{{2}}\s*zł"
-VINTED_PRICES = re.compile(rf",\s*({VINTED_PRICE}),\s*({VINTED_PRICE})\s*$")
+VINTED_PRICE = rf"{NUMBER}(?:[.,][0-9]{{2}})?\s*zł"
+VINTED_FEE = r"zawiera opłatę Vinted"
+VINTED_PRICES = re.compile(rf",\s*({VINTED_PRICE}),\s*({VINTED_PRICE})(?:\s+{VINTED_FEE})?\s*$", re.I)
+VINTED_SINGLE_PRICE = re.compile(rf",\s*({VINTED_PRICE})(?:\s+({VINTED_FEE}))?\s*$", re.I)
 OLX_PRICE = re.compile(rf"{NUMBER}(?:[.,][0-9]{{2}})?\s*zł(?:\s+do negocjacji)?", re.I)
 OLX_LOCATION = re.compile(r"(.+?)\s+[–-]\s+(?:Odświeżono|Dzisiaj|Wczoraj|[0-9]{1,2}\s+[a-ząćęłńóśźż]+)\b", re.I)
 OLX_STATES = frozenset({
@@ -141,11 +144,7 @@ def _local_fields(item):
     return result
 
 
-def _local_summary(item):
-    fields = _local_fields(item)
-    if "title" not in fields:
-        return None
-    parts = [_text(fields["title"].text).rstrip(".")]
+def _local_price(item, fields):
     price = next((value for key in ("price", "priceBlock")
                   if key in fields and (value := _text(fields[key].text))), None)
     if not price:
@@ -158,24 +157,34 @@ def _local_summary(item):
                    if not re.search(r"dostaw\w*(?:\s+od)?\s*$", values[:match.start()], re.I)]
         if len(amounts) == 1:
             price = _text(amounts[0][0])
-    if price:
+    return price
+
+
+def _local_summary(item):
+    fields = _local_fields(item)
+    if "title" not in fields:
+        return None
+    options = enabled_portal_options("Allegro Lokalnie")
+    parts = [_text(fields["title"].text).rstrip(".")]
+    if "price" in options and (price := _local_price(item, fields)):
         parts.append(f"Cena: {price}")
-    if "location" in fields and (location := _text(fields["location"].text)):
+    if "location" in options and "location" in fields and (location := _text(fields["location"].text)):
         parts.append(f"Miejscowość: {location}")
-    state = next((_text(part) for part in item.textInfo.getTextWithFields() if isinstance(part, str)
-                  and _text(part).casefold().startswith("stan:")), None)
-    if state:
-        parts.append(state)
+    if "condition" in options:
+        state = next((_text(part) for part in item.textInfo.getTextWithFields() if isinstance(part, str)
+                      and _text(part).casefold().startswith("stan:")), None)
+        if state:
+            parts.append(state)
     return ". ".join(parts)
 
 
 def _olx_summary(item):
-    parts = [_text(item.textInfo.text)]
+    label = _text(item.textInfo.text)
     _, fields = _link_fields(item)
     card = next((field for field in reversed(fields) if field.get("IAccessible2::attribute_tag") == "div"
                  and (field.get("IAccessible2::attribute_id") or "").isdigit()), None)
     if card is None:
-        return parts[0]
+        return label
     card_info = _field_text_info(item, card)
     after_title = item.textInfo.copy()
     after_title.collapse(end=True)
@@ -193,14 +202,21 @@ def _olx_summary(item):
             state = f"Stan: {value}"
         if not location and (match := OLX_LOCATION.match(value)):
             location = f"Miejscowość: {match[1]}"
-    return ". ".join(part for part in (*parts, price, state, location) if part)
+    options = enabled_portal_options("OLX")
+    details = (("price", price), ("condition", state), ("location", location))
+    return ". ".join([label, *(value for name, value in details if value and name in options)])
 
 
 def _vinted_summary(item):
     label = _text(item.textInfo.text)
+    options = enabled_portal_options("Vinted")
     if match := VINTED_PRICES.search(label):
         base, total = (price.replace(".", ",") for price in match.groups())
-        return f"{label[:match.start()]}. Cena przedmiotu {base}. Cena z opłatą Vinted {total}."
+        details = (("price", f"Cena przedmiotu {base}."), ("totalPrice", f"Cena z opłatą Vinted {total}."))
+        sentence = " ".join(value for name, value in details if name in options)
+        return f"{label[:match.start()]}. {sentence}" if sentence else label[:match.start()]
+    if (match := VINTED_SINGLE_PRICE.search(label)) and ("totalPrice" if match[2] else "price") not in options:
+        return label[:match.start()]
     return label
 
 
@@ -210,6 +226,8 @@ def _aliexpress_summary(item):
                   and field.get("IAccessible2::attribute_tag") == "h3"), None)
     if title is None or not (label := _text(_field_text_info(item, title).text)):
         return None
+    if not portal_option("AliExpress", "price"):
+        return label
     sale = next((field for field in fields if any(name.startswith("new--price-sale--")
                  for name in _classes(field))), None)
     if sale and (price := _text(_field_text_info(item, sale).text)):
@@ -221,6 +239,8 @@ def _pepper_summary(item):
     label = _text(item.textInfo.text)
     if not label:
         return None
+    if not portal_option("Pepper.pl", "price"):
+        return label
     link, fields = _link_fields(item)
     card = next((field for field in reversed(fields) if field.get("IAccessible2::attribute_tag") == "article"
                  and "thread" in _classes(field)), None)

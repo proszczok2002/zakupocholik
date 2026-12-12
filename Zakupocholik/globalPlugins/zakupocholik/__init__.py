@@ -33,6 +33,7 @@ from .headings import ShopDocument
 from .listings import ListingNavigation, listing_site
 from .navigation import focus_pepper_filters, focus_search, read_offer
 from .pepper import PepperCategoriesDialog
+from .portal_settings import PortalSettingsDialog
 from .sites import ALIEXPRESS_HOSTS, PEPPER_HOSTS, FilterLoadError, allegro_listing, load_filters, parse_filter_form, site_url
 from .updater import UpdateManager
 
@@ -82,6 +83,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._catalog_filters_open = False
         self._aliexpress_account_dialog = None
         self._pepper_categories_dialog = None
+        self._portal_settings_dialog = None
         self._active = True
         self._filter_cache = {}
         self._navigation = ListingNavigation()
@@ -107,6 +109,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._bind_menu(self._menu, label, lambda command=command: self._menu_command(command))
         self._menu_item = self._tools_menu.AppendSubMenu(self._menu, "Zakupocholik")
         self._menu.AppendSeparator()
+        self._bind_menu(self._menu, "Ustawienia portali…", lambda: self._menu_command(self._show_portal_settings))
         for label, command in (
             ("Instrukcja i skróty", self._open_help),
             ("Zgłoś błąd lub propozycję…", self._feedback.open),
@@ -147,6 +150,27 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def _menu_command(self, command):
         page = browser_page(gui.mainFrame.prevFocus)
         wx.CallAfter(command, page)
+
+    def _show_portal_settings(self, page):
+        if not self._active:
+            return
+        if self._portal_settings_dialog is not None:
+            dialog = self._portal_settings_dialog
+            dialog.Raise()
+            if winUser.getForegroundWindow() != dialog.GetHandle():
+                winUser.setForegroundWindow(dialog.GetHandle())
+            return
+        gui.mainFrame.prePopup()
+        try:
+            with PortalSettingsDialog(gui.mainFrame, page.url if page else None) as dialog:
+                self._portal_settings_dialog = dialog
+                try:
+                    if dialog.ShowModal() == wx.ID_OK:
+                        dialog.save()
+                finally:
+                    self._portal_settings_dialog = None
+        finally:
+            gui.mainFrame.postPopup()
 
     def _open_help(self):
         try:

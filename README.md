@@ -40,6 +40,15 @@ Na ministronach sprzedawców OLX NVDA+Shift+Alt+W pokazuje wczytane oferty, a NV
 - **NVDA+Alt+S** przechodzi do wyszukiwarki, **NVDA+Alt+F** do sortowania lub zakładek listy, a **NVDA+Alt+O** odczytuje kartę albo otwiera treść wpisu z opcją kopiowania.
 
 
+## Ustawienia portali
+
+Wybierz **NVDA+N → Narzędzia → Zakupocholik → Ustawienia portali**. OLX, Vinted, Allegro Lokalnie, AliExpress i Pepper.pl mają osobne zakładki. Wybierz zakładkę strzałkami. Użyj klawisza Tab do przechodzenia po opcjach i Spacji do zmiany zaznaczenia. Przycisk **Zapisz** stosuje ustawienia na otwartej stronie.
+
+- Na OLX i Vinted wybierasz nagłówki ofert i profili. Na Vinted ustawiasz też osobno nagłówki sekcji i odczyt obu cen.
+- Na OLX i Allegro Lokalnie możesz osobno wybrać cenę, stan i miejscowość w odczycie karty. Na AliExpress ustawiasz cenę oraz rozwijanie opisu produktu.
+- Na Pepper.pl możesz osobno ustawić nagłówki głównej listy, polecanych wpisów, komentarzy i odpowiedzi. Nagłówki wypowiedzi zaczynają się od nicku lub treści. Wyłącz **Dołączaj fragment wypowiedzi do nagłówka**, aby usłyszeć krótszą zapowiedź.
+
+
 ## Ulubione listy
 
 Na liście OLX, Vinted, Allegro Lokalnie lub Pepper.pl ustaw filtry i naciśnij `NVDA+Shift+Alt+L`. Wybierz **Zapisz bieżącą listę do ulubionych** i nadaj jej nazwę, np. „ThinkPad do 1000 zł”.

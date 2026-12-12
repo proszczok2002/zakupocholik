@@ -19,6 +19,7 @@ const english = {
     filterRemove: "Remove an individual active filter or clear all filters.",
     filterFallback: "If the request fails, the add-on can try to read the current tab's source in Chrome and Firefox. You can also load filters from a saved HTML page.",
     shortcuts: "Essential shortcuts",
+    portalSettings: "Open Tools → Zakupocholik → Ustawienia portali (Portal settings) to choose headings and card details separately for each site.",
     guideMenu: "For the full Polish guide, choose Tools → Zakupocholik → Instrukcja i skróty in NVDA.",
     shortcutOffers: "Listing titles and profiles on OLX and Vinted. Deals, coupons, discussions, comments and replies on Pepper.pl.",
     shortcutSections: "Title and sections of a Vinted listing.",

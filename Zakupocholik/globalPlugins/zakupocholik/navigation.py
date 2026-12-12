@@ -12,6 +12,7 @@ from virtualBuffers import VBufStorage_findMatch_word
 from .browser import browser_page
 from .headings import vinted_description
 from .listings import listing_site, offer_summary, pepper_coupon_summary
+from .portal_settings import portal_option
 from .sites import (
     LOCAL_HOSTS, OLX_HOSTS, PEPPER_HOSTS, VINTED_HOSTS, aliexpress_listing, is_offer_link, olx_storefront,
     pepper_coupon_listing, pepper_post, site_url,
@@ -134,7 +135,8 @@ def _read_aliexpress_offer(page, deadline=None):
         if description and (text := _text_with_block_breaks(description.textInfo)):
             _show_description(document, "AliExpress", text)
             return
-        if deadline is None and (button := _aliexpress_description_button(document)):
+        if (deadline is None and portal_option("AliExpress", "expandDescription")
+                and (button := _aliexpress_description_button(document))):
             if obj := button.obj:
                 button.moveTo()
                 obj.doAction()

@@ -1,4 +1,4 @@
-ZAKUPOCHOLIK 1.25 — INSTRUKCJA
+ZAKUPOCHOLIK 1.26 — INSTRUKCJA
 
 Zakupocholik to dodatek do NVDA. Działa w Google Chrome i Firefoksie.
 
@@ -25,6 +25,14 @@ wyszukiwania ofert. Wpisz szukany tekst, a potem naciśnij Enter.
 Na liście przejdź do tytułu oferty klawiszem 4 na OLX i Vinted lub
 3 na Allegro Lokalnie. Naciśnij NVDA+Alt+O, żeby usłyszeć tytuł,
 cenę i pozostałe informacje dostępne na karcie.
+
+Wybierz NVDA+N → Narzędzia → Zakupocholik → „Ustawienia portali”.
+Każda strona ma osobną zakładkę. Na pasku zakładek wybierz portal
+strzałką w lewo lub w prawo. Tab przechodzi między polami, a Spacja
+zmienia zaznaczenie.
+Przycisk „Zapisz” stosuje zmiany na otwartej stronie. Ustawienia
+dotyczą nagłówków dodawanych przez Zakupocholika oraz informacji
+odczytywanych z kart przez NVDA+Alt+O i w oknie listy wyników.
 
 Po otwarciu oferty klawiszem Enter i cofnięciu do tej samej listy
 dodatek próbuje wrócić na jej tytuł. NVDA+Alt+B pozwala przywrócić
@@ -99,10 +107,11 @@ do pola „Wyszukaj sklep”. NVDA+Shift+Alt+W pokazuje karty kuponów
 i ofert. Po wybraniu karty Enter przenosi kursor do jej nagłówka.
 Klawiszami H, 3 i 4 przejdziesz po nagłówkach portalu.
 
-W otwartym wpisie przejdź do sekcji Komentarze. Każdy wczytany
-komentarz i każda odpowiedź mają osobny nagłówek. Odczyt obejmuje
-dostępny nick autora i początek wypowiedzi. Nagłówek odpowiedzi
-wskazuje również, pod którym komentarzem się znajduje. Pełny tekst
+W otwartym wpisie przejdź do sekcji Komentarze. Nagłówki wypowiedzi
+zaczynają się od dostępnego nicku autora albo treści. Nagłówek
+odpowiedzi wskazuje również, do kogo się odnosi. W „Ustawieniach
+portali” na zakładce Pepper.pl możesz osobno zaznaczyć główną listę,
+polecane wpisy, komentarze, odpowiedzi i fragmenty wypowiedzi. Pełny tekst
 czytaj strzałkami. Po „Zobacz więcej odpowiedzi” w trybie przeglądania
 kursor NVDA przechodzi do pierwszej nowej odpowiedzi w tej rozmowie.
 Po zmianie strony komentarzy nawigacja obejmuje nowe wypowiedzi.
