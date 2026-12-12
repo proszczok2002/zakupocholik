@@ -1,6 +1,6 @@
 # Zakupocholik
 
-Zakupocholik to polski dodatek do NVDA dla Google Chrome i Firefoksa. Ułatwia przeglądanie ofert, czytanie opisów i ustawianie filtrów na OLX, Vinted i Allegro Lokalnie. Na AliExpress pomaga otwierać wyniki, czytać opisy produktów oraz przejść do konta i zamówień.
+Zakupocholik to polski dodatek do NVDA dla Google Chrome i Firefoksa. Ułatwia przeglądanie ofert, czytanie opisów i ustawianie filtrów na OLX, Vinted i Allegro Lokalnie. Na AliExpress pomaga otwierać wyniki, czytać opisy produktów oraz przejść do konta i zamówień. Na Pepper.pl ułatwia przechodzenie po kategoriach, okazjach, kuponach, dyskusjach i komentarzach.
 
 ## Pobieranie i instalacja
 
@@ -32,9 +32,17 @@ Na ministronach sprzedawców OLX NVDA+Shift+Alt+W pokazuje wczytane oferty, a NV
 - NVDA+Shift+Alt+A oraz polecenie **Konto i zamówienia AliExpress** otwierają wybór **Moje zamówienia** lub **Ustawienia konta** w bieżącej karcie Chrome lub Firefoksa.
 
 
+## Pepper.pl
+
+- **NVDA+Shift+Alt+P** otwiera wyszukiwany wybór kategorii i podkategorii, także gdy wpiszesz nazwę bez polskich znaków.
+- **H**, **4** i lista nagłówków **NVDA+F7** prowadzą po tytułach okazji, kuponów i dyskusji oraz po wczytanych komentarzach i odpowiedziach. **Enter** otwiera wpis. Po użyciu **Zobacz więcej odpowiedzi** kursor przechodzi do pierwszej nowej odpowiedzi w tej rozmowie.
+- **NVDA+Shift+Alt+W** pokazuje wczytane wpisy i karty kuponów. **NVDA+Alt+W** podaje ich liczbę na bieżącej stronie. W katalogu kuponów **Enter** w oknie wyników przenosi do nagłówka wybranej karty.
+- **NVDA+Alt+S** przechodzi do wyszukiwarki, **NVDA+Alt+F** do sortowania lub zakładek listy, a **NVDA+Alt+O** odczytuje kartę albo otwiera treść wpisu z opcją kopiowania.
+
+
 ## Ulubione listy
 
-Na liście OLX, Vinted lub Allegro Lokalnie ustaw filtry i naciśnij `NVDA+Shift+Alt+L`. Wybierz **Zapisz bieżącą listę do ulubionych** i nadaj jej nazwę, np. „ThinkPad do 1000 zł”.
+Na liście OLX, Vinted, Allegro Lokalnie lub Pepper.pl ustaw filtry i naciśnij `NVDA+Shift+Alt+L`. Wybierz **Zapisz bieżącą listę do ulubionych** i nadaj jej nazwę, np. „ThinkPad do 1000 zł”.
 
 Ten sam skrót działa również przy zamkniętej przeglądarce. Wybierz listę z zapisanych wyników i naciśnij `Enter`, żeby otworzyć ją w domyślnej przeglądarce Windows. Ponowne wywołanie skrótu przywraca fokus do otwartego okna. Klawisz `F2` zmienia nazwę zaznaczonej listy, a `Delete` pyta o potwierdzenie jej usunięcia. Ulubione są zapisane lokalnie w konfiguracji NVDA.
 

@@ -1,0 +1,156 @@
+/grupa/artykuly-spozywcze	Artykuły spożywcze
+/grupa/alko	Artykuły spożywcze — Alkohole
+/grupa/alkohole-mocne	Artykuły spożywcze — Alkohole mocne
+/grupa/zwierzaki	Artykuły spożywcze — Artykuły dla zwierząt
+/grupa/jedzenie	Artykuły spożywcze — Jedzenie
+/grupa/mleka	Artykuły spożywcze — Mleka
+/grupa/napoje	Artykuły spożywcze — Napoje
+/grupa/piwosze	Artykuły spożywcze — Piwo
+/grupa/utrzymanie-czystosci	Artykuły spożywcze — Utrzymanie czystości
+/grupa/whisky	Artykuły spożywcze — Whisky
+/grupa/wodki	Artykuły spożywcze — Wódki
+/grupa/dom-i-mieszkanie	Dom i mieszkanie
+/grupa/agd	Dom i mieszkanie — AGD
+/grupa/wystroj-wnetrz	Dom i mieszkanie — Akcesoria dla domu
+/grupa/artykuly-biurowe	Dom i mieszkanie — Artykuły biurowe
+/grupa/ekspresy-do-kawy	Dom i mieszkanie — Ekspresy do kawy
+/grupa/lodowki	Dom i mieszkanie — Lodówki
+/grupa/agd-do-kuchni	Dom i mieszkanie — Małe AGD do kuchni
+/grupa/meble	Dom i mieszkanie — Meble
+/grupa/odkurzacze	Dom i mieszkanie — Odkurzacze
+/grupa/okapy	Dom i mieszkanie — Okapy
+/grupa/oswietlenie	Dom i mieszkanie — Oświetlenie
+/grupa/przybory-kuchenne	Dom i mieszkanie — Przybory kuchenne
+/grupa/sztucce	Dom i mieszkanie — Sztućce
+/grupa/elektronika	Elektronika
+/grupa/akcesoria-komputerowe	Elektronika — Akcesoria komputerowe
+/grupa/apple	Elektronika — Apple
+/grupa/apple-watch	Elektronika — Apple Watch
+/grupa/audio-hifi	Elektronika — Audio i HiFi
+/grupa/dyson	Elektronika — Dyson
+/grupa/fotografia	Elektronika — Foto i kamery
+/grupa/garmin	Elektronika — Garmin
+/grupa/inteligentny-dom	Elektronika — Inteligentny dom
+/grupa/ipad	Elektronika — iPad
+/grupa/iphone	Elektronika — iPhone
+/grupa/iphone-15	Elektronika — iPhone 15
+/grupa/iphone-15-pro	Elektronika — iPhone 15 Pro
+/grupa/karty-graficzne	Elektronika — Karty graficzne
+/grupa/komputery-i-tablety	Elektronika — Komputery i tablety
+/grupa/laptopy	Elektronika — Laptopy
+/grupa/oprogramowanie-i-aplikacje	Elektronika — Oprogramowanie i aplikacje
+/grupa/podzespoly-komputerowe	Elektronika — Podzespoły komputerowe
+/grupa/samsung	Elektronika — Samsung
+/grupa/samsung-galaxy-s23	Elektronika — Samsung Galaxy S23
+/grupa/smart-tech	Elektronika — Smart Tech
+/grupa/smartfony	Elektronika — Smartfony
+/grupa/smartfony-google	Elektronika — Smartfony Google
+/grupa/smartfony-oneplus	Elektronika — Smartfony OnePlus
+/grupa/tablety	Elektronika — Tablety
+/grupa/telefony-i-smartfony	Elektronika — Telefony i smartfony
+/grupa/torby-do-laptopow	Elektronika — Torby do laptopów
+/grupa/tv	Elektronika — TV
+/grupa/tv-wideo	Elektronika — TV i wideo
+/grupa/wearable	Elektronika — Wearable
+/grupa/xiaomi	Elektronika — Xiaomi
+/grupa/finanse-i-ubezpieczenia	Finanse i ubezpieczenia
+/grupa/konto-bankowe	Finanse i ubezpieczenia — Promocje bankowe
+/grupa/ubezpieczenia	Finanse i ubezpieczenia — Ubezpieczenia
+/grupa/gry	Gaming
+/grupa/sprzet-dla-graczy	Gaming — Akcesoria dla graczy
+/grupa/doladowanie-playstation-network	Gaming — Doładowanie PlayStation Network
+/grupa/gry-ps5	Gaming — Gry PS5
+/grupa/gry-wideo	Gaming — Gry wideo
+/grupa/gry-xbox	Gaming — Gry Xbox
+/grupa/komputery-do-gier	Gaming — Komputery do gier
+/grupa/konsole	Gaming — Konsole
+/grupa/nintendo-switch	Gaming — Nintendo Switch
+/grupa/playstation	Gaming — PlayStation
+/grupa/ps5	Gaming — PS5
+/grupa/steam	Gaming — Steam
+/grupa/xbox	Gaming — Xbox
+/grupa/xbox-game-pass	Gaming — Xbox Game Pass
+/grupa/xbox-game-pass-ultimate	Gaming — Xbox Game Pass Ultimate
+/grupa/xbox-series-x	Gaming — Xbox Series X
+/grupa/internet-i-uslugi	Internet i usługi telekomunikacyjne
+/grupa/internet	Internet i usługi telekomunikacyjne — Internet
+/grupa/sieci-komorkowe	Internet i usługi telekomunikacyjne — Oferty komórkowe
+/grupa/rozrywka	Kultura i rozrywka
+/grupa/wydarzenia-kulturalne	Kultura i rozrywka — Bilety i wydarzenia
+/grupa/ebooki	Kultura i rozrywka — eBooki
+/grupa/filmy	Kultura i rozrywka — Filmy i seriale
+/grupa/gry-i-loterie	Kultura i rozrywka — Gry i loterie
+/grupa/ksiazka	Kultura i rozrywka — Książki
+/grupa/ksiazki	Kultura i rozrywka — Książki i czasopisma
+/grupa/muzyka	Kultura i rozrywka — Muzyka
+/grupa/moda	Moda
+/grupa/akcesoria-modowe	Moda — Akcesoria modowe
+/grupa/bluzy	Moda — Bluzy
+/grupa/buty-adidas	Moda — Buty adidas
+/grupa/buty-nike	Moda — Buty Nike
+/grupa/obuwie	Moda — Obuwie
+/grupa/ciuszki	Moda — Odzież
+/grupa/odziez-sportowa	Moda — Odzież sportowa
+/grupa/plecaki	Moda — Plecaki
+/grupa/spodnie	Moda — Spodnie
+/grupa/walizki	Moda — Walizki
+/grupa/sikor	Moda — Zegarki
+/grupa/motoryzacja	Motoryzacja
+/grupa/akcesoria-motocyklowe	Motoryzacja — Akcesoria motocyklowe
+/grupa/akcesoria-samochodowe	Motoryzacja — Akcesoria samochodowe
+/grupa/czesci-samochodowe	Motoryzacja — Części samochodowe
+/grupa/opony	Motoryzacja — Opony
+/grupa/paliwo	Motoryzacja — Paliwo
+/grupa/auto	Motoryzacja — Pojazdy	auta samochody
+/grupa/serwis-samochodowy	Motoryzacja — Serwis samochodowy
+/grupa/dom	Ogród i majsterkowanie
+/grupa/diy	Ogród i majsterkowanie — DIY
+/grupa/fotowoltaika	Ogród i majsterkowanie — Fotowoltaika
+/grupa/grill	Ogród i majsterkowanie — Grill
+/grupa/meble-ogrodowe	Ogród i majsterkowanie — Meble ogrodowe
+/grupa/narzedzia	Ogród i majsterkowanie — Narzędzia
+/grupa/odgrod	Ogród i majsterkowanie — Ogród
+/grupa/podroze	Podróże
+/grupa/bilety-na-pociag	Podróże — Bilety kolejowe i autobusowe
+/grupa/hotele	Podróże — Hotele
+/grupa/bilety-lotnicze	Podróże — Loty
+/grupa/rejsy-wycieczkowe	Podróże — Rejsy wycieczkowe
+/grupa/wycieczki	Podróże — Wakacje i wycieczki
+/grupa/wynajem-samochodu	Podróże — Wynajem samochodu
+/grupa/dla-dzieci	Rodzina i dzieci
+/grupa/ciaza-i-wychowanie	Rodzina i dzieci — Ciąża i wychowanie
+/grupa/gry-bez-pradu	Rodzina i dzieci — Gry i gry planszowe
+/grupa/klocki-lego	Rodzina i dzieci — LEGO
+/grupa/pielegnacja-dzieci	Rodzina i dzieci — Pielęgnacja dzieci
+/grupa/pieluszki	Rodzina i dzieci — Pieluchy
+/grupa/zabawki	Rodzina i dzieci — Zabawki
+/grupa/sport	Sport i turystyka
+/grupa/fitness	Sport i turystyka — Fitness i bieganie
+/grupa/odzywki-i-suplementy	Sport i turystyka — Odżywki i suplementy
+/grupa/outdoor-i-camping	Sport i turystyka — Outdoor i camping
+/grupa/rowery	Sport i turystyka — Rowery
+/grupa/sporty-rekreacyjne	Sport i turystyka — Sporty rekreacyjne
+/grupa/sporty-rowerowe-i-miejskie	Sport i turystyka — Sporty rowerowe i miejskie
+/grupa/sporty-wodne	Sport i turystyka — Sporty wodne
+/grupa/sporty-zespolowe	Sport i turystyka — Sporty zespołowe
+/grupa/tenis-ziemny-stolowy	Sport i turystyka — Tenis ziemny i stołowy
+/grupa/uslugi-i-subskrypcje	Usługi i subskrypcje
+/grupa/szama-na-miescie	Usługi i subskrypcje — Restauracje
+/grupa/streaming	Usługi i subskrypcje — Streaming
+/grupa/szkolenia-i-kursy	Usługi i subskrypcje — Szkolenia i kursy
+/grupa/komunikacja-miejska	Usługi i subskrypcje — Transport miejski
+/grupa/uslugi-abonamentowe	Usługi i subskrypcje — Usługi abonamentowe
+/grupa/uslugi-kuerierskie	Usługi i subskrypcje — Usługi kurierskie
+/grupa/badania	Usługi i subskrypcje — Usługi zdrowotne
+/grupa/za-darmo	Za darmo
+/grupa/aplikacje-za-darmo	Za darmo — Aplikacje za darmo
+/grupa/gry-za-darmo	Za darmo — Gry za darmo
+/grupa/ksiazki-za-darmo	Za darmo — Książki za darmo
+/grupa/wydarzenia-za-darmo	Za darmo — Wydarzenia za darmo
+/grupa/zdrowie-i-uroda	Zdrowie i uroda
+/grupa/erotyka	Zdrowie i uroda — Erotyka
+/grupa/higiena-i-pielegnacja	Zdrowie i uroda — Higiena i pielęgnacja
+/grupa/okulary	Zdrowie i uroda — Optyk
+/grupa/perfumy	Zdrowie i uroda — Perfumy
+/grupa/kosmetyki	Zdrowie i uroda — Uroda
+/grupa/zdrowie	Zdrowie i uroda — Zdrowie

@@ -95,7 +95,9 @@ class FavoritesDialog(wx.Dialog):
         self.items.Bind(wx.EVT_LISTBOX_DCLICK, self._open)
         self.items.Bind(wx.EVT_KEY_DOWN, self._list_key)
         self.Bind(wx.EVT_CHAR_HOOK, self._edit_key)
-        self.hint = wx.StaticText(self, label="Aby zapisać listę, otwórz wyniki na OLX, Vinted lub Allegro Lokalnie.")
+        self.hint = wx.StaticText(
+            self, label="Aby zapisać listę, otwórz wyniki na OLX, Vinted, Allegro Lokalnie lub Pepper.pl.",
+        )
         self.hint.Wrap(self.FromDIP(490))
         helper.addItem(self.hint)
 

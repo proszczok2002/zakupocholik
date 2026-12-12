@@ -2,18 +2,13 @@
 
 const english = {
     skip: "Skip to main content",
-    home: "Home",
     eyebrow: "NVDA add-on",
-    lead: "Jump between listing titles and sections by heading. Search OLX and Vinted and set Allegro Lokalnie filters using the keyboard.",
+    lead: "Browse offers on OLX, Vinted, Allegro Lokalnie and AliExpress. Open Pepper.pl categories, deals, coupons and discussions with the keyboard.",
     badgesLabel: "Key information",
     badgeLanguage: "Polish interface",
-    latest: "Downloads",
-    version: "Version hosted on proszczok.pl:",
-    download: "Download the latest version from GitHub",
-    downloadLocal: "Download a copy from proszczok.pl",
-    githubReleases: "Releases on GitHub",
-    size: "Size:",
-    checksum: "Package SHA-256:",
+
+
+
     information: "About the add-on",
     offers: "OLX and Vinted",
     offerList: "Level 4 headings let you browse listing titles, including search results in OLX seller storefronts. Profile names are headings in people views such as the OLX watchlist and Vinted member search. NVDA can announce heading levels when reading with the arrow keys.",
@@ -25,16 +20,17 @@ const english = {
     filterFallback: "If the request fails, the add-on can try to read the current tab's source in Chrome and Firefox. You can also load filters from a saved HTML page.",
     shortcuts: "Essential shortcuts",
     guideMenu: "For the full Polish guide, choose Tools → Zakupocholik → Instrukcja i skróty in NVDA.",
-    shortcutOffers: "Listing titles and profile names on OLX and Vinted.",
+    shortcutOffers: "Listing titles and profiles on OLX and Vinted. Deals, coupons, discussions, comments and replies on Pepper.pl.",
     shortcutSections: "Title and sections of a Vinted listing.",
-    shortcutFilters: "Set filters for the current OLX, Vinted or Allegro Lokalnie results, including item condition when available. On OLX and Vinted, you can also jump to the site's other filters.",
+    shortcutFilters: "Set filters for the current OLX, Vinted or Allegro Lokalnie results. On Pepper.pl, jump to sorting or list tabs.",
     shortcutFavorites: "Save and open favorite results with their filters, even when the browser is closed. Press F2 to rename the selected favorite or Delete to remove it after confirmation.",
-    shortcutResultList: "Browse loaded offers, including AliExpress results, and press Enter to open the selected offer.",
+    shortcutResultList: "Browse loaded results, including AliExpress and Pepper.pl. In the Pepper.pl coupon catalogue, press Enter to jump to the selected card.",
     shortcutSearch: "Search field.",
-    shortcutRead: "Read a result summary or open the available description of a listing or AliExpress product in a window with a Copy button.",
+    shortcutRead: "Read a card summary or open the description of a listing, AliExpress product or Pepper.pl post in a window with a Copy button.",
     shortcutAliAccount: "On AliExpress, choose My Orders or Account Settings.",
+    shortcutPepperCategories: "Search and open a Pepper.pl category or subcategory.",
     shortcutBack: "Return to the last opened listing title on the same results page.",
-    shortcutCount: "Read the result count when the site provides it. The add-on also announces it after applying filters.",
+    shortcutCount: "Read the result count. On Pepper.pl, count the posts loaded on the current page.",
     install: "Installation",
     installOne: "Download and open the .nvda-addon file.",
     installTwo: "Confirm installation and restart NVDA.",
@@ -45,8 +41,7 @@ const english = {
     updatePrompt: "The update dialog shows the release notes. Choose Yes to download the package from proszczok.pl over HTTPS, verify its SHA-256 checksum and install it in NVDA. NVDA will then ask whether to restart.",
     feedback: "The report option in the Zakupocholik menu asks for a nickname and a description. When you choose Send, the server forwards your nickname, description and add-on version to the author.",
     support: "The menu also links to the author's website and lets you support the author via PayPal or Revolut.",
-    privacy_link: "Privacy policy",
-    rights: "All rights reserved.",
+
 };
 
 const toggle = document.getElementById("language-toggle");
@@ -81,7 +76,7 @@ function setLanguage(nextLanguage) {
     language = nextLanguage;
     document.documentElement.lang = language;
     pageDescription.content = language === "en"
-        ? "Zakupocholik is an NVDA add-on with listing headings for OLX and Vinted, filters for Allegro Lokalnie, and AliExpress product descriptions and account shortcuts."
+        ? "Zakupocholik is an NVDA add-on for OLX, Vinted, Allegro Lokalnie, AliExpress, and Pepper.pl categories, coupons and discussions."
         : polishDescription;
     document.title = language === "en" ? "Zakupocholik for NVDA" : polishTitle;
     for (const entry of translations) {
@@ -92,19 +87,12 @@ function setLanguage(nextLanguage) {
     toggle.textContent = language === "pl" ? "EN" : "PL";
     toggle.setAttribute("aria-label", language === "pl" ? "Switch to English" : "Przełącz na język polski");
     renderRelease();
-    try {
-        localStorage.setItem("siteLanguage", language);
-    } catch {
-        // The switch still works when browser storage is unavailable.
-    }
+    window.siteLanguagePreference.remember(language);
 }
 
 toggle.addEventListener("click", () => setLanguage(language === "pl" ? "en" : "pl"));
 
-const requestedLanguage = new URLSearchParams(window.location.search).get("lang");
-let savedLanguage = "pl";
-try { savedLanguage = localStorage.getItem("siteLanguage"); } catch (_) {}
-setLanguage(requestedLanguage === "en" || (requestedLanguage !== "pl" && savedLanguage === "en") ? "en" : "pl");
+setLanguage(window.siteLanguagePreference.initial());
 
 fetch("update.json", { cache: "no-store" })
     .then(response => {

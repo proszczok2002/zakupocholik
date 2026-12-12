@@ -2,30 +2,44 @@
 <html lang="pl">
 <head>
     <meta charset="utf-8">
+    <script src="/assets/site-language.js?v=20261207-language-1"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Zakupocholik to dodatek do NVDA z nagłówkami OLX i Vinted, filtrami Allegro Lokalnie oraz opisami produktów i skrótami do konta AliExpress.">
+    <meta name="description" content="Zakupocholik to dodatek do NVDA z obsługą OLX, Vinted, Allegro Lokalnie, AliExpress oraz kategorii, kuponów i dyskusji Pepper.pl.">
     <meta name="theme-color" content="#07111f">
     <title>Zakupocholik dla NVDA</title>
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="proszczok.pl">
+    <meta property="og:locale" content="pl_PL">
+    <meta property="og:title" content="Zakupocholik dla NVDA">
+    <meta property="og:description" content="Zakupocholik to dodatek do NVDA z obsługą OLX, Vinted, Allegro Lokalnie, AliExpress oraz kategorii, kuponów i dyskusji Pepper.pl.">
+    <meta property="og:url" content="https://proszczok.pl/zakupocholik/">
+    <meta property="og:image" content="https://proszczok.pl/assets/share-preview.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="proszczok.pl – Windows, Android, NVDA">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="canonical" href="https://proszczok.pl/zakupocholik/">
-    <link rel="stylesheet" href="style.css?v=%%CSS_VERSION%%">
+    <link rel="stylesheet" href="/assets/nvda-project.css?v=20261207-2">
     <script src="site.js?v=%%JS_VERSION%%" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#main" data-i18n="skip">Przejdź do głównej treści</a>
     <div class="site-shell">
         <header class="topline">
-            <h1 class="brand">proszczok.pl</h1>
+            <p class="brand"><a href="/?lang=pl" data-addon-language>proszczok.pl</a></p>
             <div class="header-actions">
-                <a class="action-link" href="/" data-i18n="home">Strona główna</a>
+                <a class="action-link" href="/?lang=pl#projekty" data-addon-label="projects" data-addon-language>Moje projekty</a>
                 <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch to English">EN</button>
             </div>
         </header>
-        <main id="main">
+        <main id="main" tabindex="-1">
             <section class="hero" aria-labelledby="addon-heading">
                 <div class="hero-copy">
                     <p class="eyebrow" data-i18n="eyebrow">Dodatek do NVDA</p>
-                    <h2 id="addon-heading">Zakupocholik</h2>
-                    <p class="lead" data-i18n="lead">Przechodź po tytułach i sekcjach ofert za pomocą nagłówków. Wyszukuj na OLX i Vinted oraz ustawiaj filtry Allegro Lokalnie z klawiatury.</p>
+                    <h1 id="addon-heading">Zakupocholik</h1>
+                    <p class="lead" data-i18n="lead">Przechodź po ofertach na OLX, Vinted, Allegro Lokalnie i AliExpress. Na Pepper.pl otwieraj kategorie, okazje, kupony i dyskusje z klawiatury.</p>
                     <ul class="badge-list" aria-label="Najważniejsze informacje" data-i18n-aria="badgesLabel">
                         <li>NVDA 2026.1+</li>
                         <li>Windows</li>
@@ -34,26 +48,26 @@
                     </ul>
                 </div>
                 <aside class="download-panel" aria-labelledby="download-heading">
-                    <p class="eyebrow" id="download-heading" data-i18n="latest">Pobieranie</p>
+                    <h2 class="eyebrow" id="download-heading" data-addon-label="downloads">Pobieranie</h2>
                     <div class="download-actions">
                         <a class="download-link" href="/github-download.php?project=zakupocholik">
                             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-                            <span data-i18n="download">Pobierz najnowszą wersję z GitHuba</span>
+                            <span data-addon-label="githubDownload">Pobierz najnowszą wersję z GitHuba</span>
                         </a>
-                        <a class="action-link" href="https://github.com/proszczok2002/zakupocholik/releases" data-i18n="githubReleases">Wydania na GitHubie</a>
+                        <a class="action-link" id="download-link" href="%%PACKAGE%%" data-addon-label="localDownload" download>Pobierz kopię z proszczok.pl</a>
+                        <a class="action-link" href="https://github.com/proszczok2002/zakupocholik/releases" data-addon-label="releases">Wydania na GitHubie</a>
                     </div>
-                    <p class="file-meta"><a id="download-link" href="%%PACKAGE%%" data-i18n="downloadLocal" download>Pobierz kopię z proszczok.pl</a></p>
-                    <p class="release-version"><span data-i18n="version">Wersja kopii na proszczok.pl:</span> <span id="release-version">%%VERSION%%</span></p>
+                    <p class="release-version"><span data-addon-label="version">Wersja kopii na proszczok.pl:</span> <span id="release-version">%%VERSION%%</span></p>
                     <p class="release-note" id="release-note">%%NOTES%%</p>
-                    <p class="file-meta"><span data-i18n="size">Rozmiar:</span> <span id="release-size">%%SIZE%%</span></p>
-                    <p class="file-meta"><span data-i18n="checksum">SHA-256 pakietu:</span> <code id="release-checksum">%%SHA256%%</code></p>
+                    <p class="file-meta"><span data-addon-label="size">Rozmiar:</span> <span id="release-size">%%SIZE%%</span></p>
+                    <p class="file-meta"><span data-addon-label="checksum">SHA-256 pakietu:</span> <code id="release-checksum">%%SHA256%%</code></p>
                 </aside>
             </section>
             <section class="content-grid" aria-label="Informacje o dodatku" data-i18n-aria="information">
                 <article class="info-card">
                     <div class="card-head">
                         <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
-                        <h3 data-i18n="offers">OLX i Vinted</h3>
+                        <h2 data-i18n="offers">OLX i Vinted</h2>
                     </div>
                     <ul class="feature-list">
                         <li data-i18n="offerList">Nagłówki poziomu 4 prowadzą po tytułach ofert, także w wynikach wyszukiwania na ministronach OLX. Nazwy profili są nagłówkami w widokach osób, m.in. w Obserwowanych OLX i wyszukiwarce użytkowników Vinted. NVDA może zgłaszać poziom nagłówka przy czytaniu strzałkami.</li>
@@ -63,7 +77,7 @@
                 <article class="info-card">
                     <div class="card-head">
                         <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16l-6 7v5l-4 2v-7z"/></svg></span>
-                        <h3 data-i18n="filters">Filtry Allegro Lokalnie</h3>
+                        <h2 data-i18n="filters">Filtry Allegro Lokalnie</h2>
                     </div>
                     <ul class="feature-list">
                         <li data-i18n="filterList">Wybieraj kategorie, cenę, miejscowość i parametry dostępne na bieżącej liście.</li>
@@ -75,26 +89,27 @@
                 <article class="info-card">
                     <div class="card-head">
                         <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h1m3 0h1m3 0h2m-10 4h10"/></svg></span>
-                        <h3 data-i18n="shortcuts">Najważniejsze skróty</h3>
+                        <h2 data-i18n="shortcuts">Najważniejsze skróty</h2>
                     </div>
                     <dl class="shortcut-list">
-                        <dt>H / 4</dt><dd data-i18n="shortcutOffers">Tytuły ofert i nazwy profili na OLX i Vinted.</dd>
+                        <dt>H / 4</dt><dd data-i18n="shortcutOffers">Tytuły ofert i profile na OLX i Vinted. Okazje, kupony, dyskusje, komentarze i odpowiedzi na Pepper.pl.</dd>
                         <dt>1 / 2</dt><dd data-i18n="shortcutSections">Tytuł i sekcje pojedynczej oferty Vinted.</dd>
-                        <dt>NVDA+Alt+F</dt><dd data-i18n="shortcutFilters">Ustaw filtry bieżącej listy na OLX, Vinted i Allegro Lokalnie, w tym stan przedmiotu, gdy lista go udostępnia. Na OLX i Vinted możesz też przejść do pozostałych filtrów na stronie.</dd>
+                        <dt>NVDA+Alt+F</dt><dd data-i18n="shortcutFilters">Ustaw filtry bieżącej listy na OLX, Vinted i Allegro Lokalnie. Na Pepper.pl przejdź do sortowania lub zakładek listy.</dd>
                         <dt>NVDA+Shift+Alt+L</dt><dd data-i18n="shortcutFavorites">Zapisuj i otwieraj ulubione listy ofert razem z filtrami. Zapisane listy otworzysz też przy zamkniętej przeglądarce. Zmień nazwę klawiszem F2 lub użyj Delete, żeby usunąć zaznaczoną listę po potwierdzeniu.</dd>
-                        <dt>NVDA+Shift+Alt+W</dt><dd data-i18n="shortcutResultList">Przeglądaj wczytane oferty, także na AliExpress, i otwieraj je klawiszem Enter.</dd>
+                        <dt>NVDA+Shift+Alt+W</dt><dd data-i18n="shortcutResultList">Przeglądaj wczytane wyniki, także na AliExpress i Pepper.pl. W katalogu kuponów Pepper.pl Enter przenosi do wybranej karty.</dd>
                         <dt>NVDA+Alt+S</dt><dd data-i18n="shortcutSearch">Pole wyszukiwania ofert.</dd>
-                        <dt>NVDA+Alt+O</dt><dd data-i18n="shortcutRead">Na liście odczytuje skrót oferty. Po otwarciu oferty lub produktu AliExpress pokazuje dostępny opis z przyciskiem Skopiuj.</dd>
+                        <dt>NVDA+Alt+O</dt><dd data-i18n="shortcutRead">Na liście odczytuje kartę. W otwartej ofercie, produkcie AliExpress lub wpisie Pepper.pl pokazuje opis z przyciskiem Skopiuj.</dd>
                         <dt>NVDA+Shift+Alt+A</dt><dd data-i18n="shortcutAliAccount">Na AliExpress otwiera wybór Moje zamówienia lub Ustawienia konta.</dd>
+                        <dt>NVDA+Shift+Alt+P</dt><dd data-i18n="shortcutPepperCategories">Wyszukaj i otwórz kategorię lub podkategorię Pepper.pl.</dd>
                         <dt>NVDA+Alt+B</dt><dd data-i18n="shortcutBack">Powrót na tytuł ostatnio otwartej oferty na tej samej liście.</dd>
-                        <dt>NVDA+Alt+W</dt><dd data-i18n="shortcutCount">Odczytuje liczbę wyników, gdy portal ją podaje. Dodatek odczytuje ją również po zastosowaniu filtrów.</dd>
+                        <dt>NVDA+Alt+W</dt><dd data-i18n="shortcutCount">Odczytuje liczbę wyników. Na Pepper.pl liczy wpisy wczytane na bieżącej stronie.</dd>
                     </dl>
                     <p data-i18n="guideMenu">Pełną pomoc otworzysz w NVDA z menu Narzędzia → Zakupocholik → Instrukcja i skróty.</p>
                 </article>
                 <article class="info-card">
                     <div class="card-head">
                         <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></svg></span>
-                        <h3 data-i18n="install">Instalacja</h3>
+                        <h2 data-i18n="install">Instalacja</h2>
                     </div>
                     <ol class="steps">
                         <li data-i18n="installOne">Pobierz i otwórz plik .nvda-addon.</li>
@@ -106,7 +121,7 @@
                 <article class="info-card wide-card">
                     <div class="card-head">
                         <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></span>
-                        <h3 data-i18n="updates">Wymagania, prywatność i bezpieczne aktualizacje</h3>
+                        <h2 data-i18n="updates">Wymagania, prywatność i bezpieczne aktualizacje</h2>
                     </div>
                     <p data-i18n="updateSchedule">Zakupocholik sprawdza aktualizacje po uruchomieniu NVDA i domyślnie co 60 minut. W podmenu Zakupocholik możesz zmienić interwał albo uruchomić sprawdzanie ręcznie.</p>
                     <p data-i18n="updatePrompt">Przy nowej wersji okno pokazuje opis zmian. Po wybraniu „Tak” dodatek pobiera paczkę z proszczok.pl przez HTTPS, sprawdza sumę SHA-256 i przekazuje ją do instalacji w NVDA. Po instalacji NVDA zapyta o restart.</p>
@@ -115,7 +130,19 @@
                 </article>
             </section>
         </main>
-        <footer class="site-footer"><p>© 2024–2026 proszczok.pl. <span data-i18n="rights">Wszelkie prawa zastrzeżone.</span></p><p><a href="/privacy.html" data-i18n="privacy_link">Polityka prywatności</a></p></footer>
+        <footer class="site-footer" id="wsparcie">
+            <p>© 2024–2026 proszczok.pl. <span data-addon-label="rights">Wszelkie prawa zastrzeżone.</span></p>
+            <nav aria-label="Wsparcie i odnośniki projektu">
+                <a href="https://github.com/proszczok2002/zakupocholik" data-addon-label="repository">Projekt na GitHubie</a>
+                <a href="https://github.com/proszczok2002/zakupocholik/issues/new/choose" data-addon-label="issues">Zgłoś błąd</a>
+                <a href="https://paypal.me/proszczok">PayPal</a>
+                <a href="https://revolut.me/r_rosiejka">Revolut</a>
+                <a href="/?lang=pl#kontakt" data-addon-label="contact" data-addon-language>Kontakt</a>
+                <a href="/privacy.html?lang=pl" data-addon-label="privacy" data-addon-language>Polityka prywatności</a>
+            </nav>
+        </footer>
     </div>
+<script src="/assets/nvda-project.js?v=20261207-1" defer></script>
+<script src="/assets/share-language.js?v=20261207-language-3" defer></script>
 </body>
 </html>

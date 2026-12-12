@@ -1,10 +1,13 @@
 from functools import cache
 import re
+from time import monotonic
 from urllib.parse import urlsplit
 
+import api
 import browseMode
 from comtypes import COMError
 import controlTypes
+import core
 from exceptions import CallCancelled
 from NVDAObjects import NVDAObject
 import speech
@@ -12,7 +15,10 @@ import textInfos
 from textInfos.offsets import Offsets
 from virtualBuffers import VBufStorage_findMatch_word, VirtualBuffer
 
-from .sites import OLX_HOSTS, OLX_OFFER_PATHS, VINTED_HOSTS, is_offer_link, olx_page, site_url
+from .sites import (
+    OLX_HOSTS, OLX_OFFER_PATHS, PEPPER_HOSTS, PEPPER_POST_SECTIONS, VINTED_HOSTS, is_offer_link, olx_page,
+    pepper_post, site_url,
+)
 
 
 LEVEL = 4
@@ -25,6 +31,9 @@ OLX_WATCHLIST_PATH = re.compile(r"/(?:d/)?obserwowane(?:/|$)")
 VINTED_PROFILE_PATH = re.compile(r"/member/([0-9]+)(?:-[^/]+)?/?")
 VINTED_PROFILE_VIEW_PATH = re.compile(r"/member/(?:general/search|following|followers|[0-9]+(?:-[^/]+)?)(?:/|$)")
 VINTED_ITEM_PATH = re.compile(r"/items/([0-9]+)(?:-[^/]+)?/?")
+PEPPER_COMMENT_ID = re.compile(r"(comment|reply)-([0-9]+)")
+PEPPER_CARD_CLAMP = frozenset({"overflow--clamp-s-2", "overflow--clamp-s-3"})
+PEPPER_MORE_REPLIES = re.compile(r"(?:Zobacz więcej|Pokaż(?: więcej)?) odpowiedzi(?: \([0-9]+\))?", re.IGNORECASE)
 VINTED_DETAILS = re.compile(
     r",\s+(?:(?:marka|stan|rozmiar):\s*|(?=\d[\d\s.,]*\s*zł(?:\s*,\s*\d|\s+(?:łącznie|zawiera))))",
     re.IGNORECASE,
@@ -87,9 +96,18 @@ class _OfferHeading(browseMode.TextInfoQuickNavItem):
         speech.speak(sequence)
 
 
+class _PepperCommentHeading(_OfferHeading):
+    def __init__(self, document, info, identifier, label, comment_id, parent_id):
+        super().__init__(document, info, identifier, label)
+        self.comment_id = comment_id
+        self.parent_id = parent_id
+
+
 def _heading_site(url):
     if site_url(url, VINTED_HOSTS):
         return "Vinted"
+    if site_url(url, PEPPER_HOSTS):
+        return "Pepper"
     # Seller storefronts use their own subdomains. The links in the page
     # identify cards independently of search, category and pagination routes.
     if olx_page(url):
@@ -98,6 +116,8 @@ def _heading_site(url):
 
 
 def _heading_destination(url, site):
+    if site == "Pepper":
+        return pepper_post(url)
     parts = site_url(url, OLX_HOSTS if site == "OLX" else VINTED_HOSTS)
     if parts is None:
         return None
@@ -115,7 +135,11 @@ def _heading_destination(url, site):
     return None
 
 
-def _link_content(parts):
+def _field_classes(field):
+    return (field.get("IAccessible2::attribute_class") or "").split()
+
+
+def _link_content(parts, *, suppressed_roles=NON_TITLE_CONTENT):
     fields = []
     text = []
     plain_text = []
@@ -128,9 +152,9 @@ def _link_content(parts):
         elif isinstance(part, textInfos.FieldCommand):
             if part.command == "controlStart":
                 fields.append(part.field)
-                classes = (part.field.get("IAccessible2::attribute_class") or "").split()
+                classes = _field_classes(part.field)
                 suppressed.append(
-                    bool(suppressed and suppressed[-1]) or part.field.get("role") in NON_TITLE_CONTENT
+                    bool(suppressed and suppressed[-1]) or part.field.get("role") in suppressed_roles
                     or VINTED_RATING_CLASS in classes
                 )
             elif part.command == "controlEnd" and suppressed:
@@ -167,6 +191,8 @@ def _link_heading(item, site, current):
         return None
     if any(field.get("role") == controlTypes.Role.HEADING for field in fields):
         return destination, 4, None
+    if site == "Pepper":
+        return _pepper_post_heading(item, destination, link, fields, plain_parts)
     classes = (link.get("IAccessible2::attribute_class") or "").split()
     if site == "Vinted" and kind == "profile" and VINTED_PROFILE_CELL in classes:
         # The member name precedes the review summary. NVDA can combine the
@@ -224,10 +250,13 @@ def _repeated_olx_seller_heading_ids(headings):
 
 def _entry_headings(document, site, url, occupied):
     current = _heading_destination(url, site)
-    include_profiles = _include_profile_headings(url, site)
-    paths = ("oferta", "uzytkownik") if site == "OLX" else ("items", "member")
-    if not include_profiles:
-        paths = paths[:1]
+    include_profiles = site != "Pepper" and _include_profile_headings(url, site)
+    if site == "Pepper":
+        paths = PEPPER_POST_SECTIONS
+    else:
+        paths = ("oferta", "uzytkownik") if site == "OLX" else ("items", "member")
+        if not include_profiles:
+            paths = paths[:1]
     links = document._iterNodesByAttribs({
         "IAccessible::value": [VBufStorage_findMatch_word(path) for path in paths],
     }, nodeType="shopHeadingLink")
@@ -245,10 +274,103 @@ def _entry_headings(document, site, url, occupied):
                 continue
             if destination not in selected or priority > selected[destination][0]:
                 selected[destination] = (priority, title, link)
-    return tuple(sorted(
+    entries = [
         _OfferHeading(document, link.textInfo, link.vbufFieldIdentifier, title)
         for _, title, link in selected.values() if title
-    ))
+    ]
+    if site == "Pepper" and current:
+        entries.extend(_pepper_comment_headings(document))
+    return tuple(sorted(entries))
+
+
+def _pepper_post_heading(item, destination, link, fields, plain_parts):
+    classes = _field_classes(link)
+    if "thread-title" in classes:
+        priority = 3
+        # This is the site's title link. A real title can start with a slash.
+        title = " ".join("".join(plain_parts).split()).strip(" \u200b\ufffc")
+    elif "discussion-card" in classes:
+        priority = 2
+        title = next((name for run in plain_parts if (name := _first_title(run, "Pepper", "offer"))), None)
+    elif "carousel-list-item-height" in classes or (
+        "linkPlain" in classes and any("card--type-horizontal" in _field_classes(field) for field in fields)
+    ):
+        priority = 1
+        title_field = next((field for field in fields if PEPPER_CARD_CLAMP.intersection(_field_classes(field))), None)
+        title = _first_title(_field_text_info(item.document, item, title_field).text, "Pepper", "offer") if title_field else None
+        if not title:
+            # Chrome can flatten the title span. The carousel puts a vote
+            # score or a discount before the title, then prices after it.
+            title = next((name for run in plain_parts
+                          if (name := _first_title(run, "Pepper", "offer"))
+                          and not re.fullmatch(r"[+−\-0-9\s.,°%]+", name)), None)
+    else:
+        return None
+    return (destination, priority, title) if title else None
+
+
+def _pepper_comment_ids(fields):
+    return [match for field in fields
+            if (match := PEPPER_COMMENT_ID.fullmatch(field.get("IAccessible2::attribute_id") or ""))]
+
+
+def _pepper_parent_at(info):
+    fields, _, _ = _link_content(info.getTextWithFields())
+    return next((match[2] for match in reversed(_pepper_comment_ids(fields)) if match[1] == "comment"), None)
+
+
+def _short_excerpt(text, limit):
+    if len(text) <= limit:
+        return text
+    return text[:limit - 1].rstrip() + "…"
+
+
+def _pepper_comment_headings(document):
+    items = document._iterNodesByAttribs({
+        "IAccessible2::attribute_class": [VBufStorage_findMatch_word("comment")],
+        "IAccessible2::attribute_tag": ["article"],
+    }, nodeType="pepperComment")
+    seen = set()
+    parents = {}
+    for item in items:
+        try:
+            fields, _, _ = _link_content(item.textInfo.getTextWithFields())
+            article_id = tuple(map(str, item.vbufFieldIdentifier))
+            article = next(index for index, field in enumerate(fields)
+                           if (field.get("controlIdentifier_docHandle"), field.get("controlIdentifier_ID"))
+                           == article_id)
+            identities = _pepper_comment_ids(fields[:article])
+            if not identities or identities[-1][2] in seen:
+                continue
+            identity = identities[-1]
+            parent_id = next((match[2] for match in reversed(identities[:-1]) if match[1] == "comment"), None)
+            header = []
+            body = None
+            for field in fields[article:]:
+                if "userHtml-content" in _field_classes(field):
+                    body = field
+                    break
+                header.append(field)
+            author = next((field for field in header if field.get("role") in {controlTypes.Role.BUTTON, controlTypes.Role.LINK}
+                           and "overflow--ellipsis" in _field_classes(field)), None)
+            kind = "Odpowiedź" if identity[1] == "reply" else "Komentarz"
+            name = " ".join(_field_text_info(document, item, author).text.split()) if author else ""
+            label = f"{kind} — {name}" if name else kind
+            identifier = _field_identifier(body) if body else item.vbufFieldIdentifier
+            info = _field_text_info(document, item, body) if body else item.textInfo
+            preview = " ".join(info.text.split()).strip(" \u200b\ufffc") if body else ""
+            if identity[1] == "comment":
+                snippet = f"„{_short_excerpt(preview, 38)}”" if preview else ""
+                parents[identity[2]] = " ".join(filter(None, (name, snippet)))
+            elif parent := parents.get(parent_id):
+                label += f", pod komentarzem {parent}"
+            if preview:
+                label += ". " + _short_excerpt(preview, 100)
+        except (CallCancelled, COMError, LookupError, OSError, StopIteration, ValueError):
+            continue
+        seen.add(identity[2])
+        if not any(field.get("role") == controlTypes.Role.HEADING for field in header):
+            yield _PepperCommentHeading(document, info, identifier, label, identity[2], parent_id)
 
 
 def _description_field(item):
@@ -387,17 +509,20 @@ def _buffer_class(base):
             self, attrs, ancestorAttrs, fieldType, formatConfig=None, extraDetail=False, reason=None,
         ):
             native = super().getControlFieldSpeech(attrs, ancestorAttrs, fieldType, formatConfig, extraDetail, reason)
-            if (reason not in {controlTypes.OutputReason.CARET, controlTypes.OutputReason.SAYALL}
-                    or attrs.get("role") != controlTypes.Role.LINK):
+            if reason not in {controlTypes.OutputReason.CARET, controlTypes.OutputReason.SAYALL}:
                 return native
-            url = attrs.get("IAccessible::value")
-            if not (_heading_destination(url, "OLX") or _heading_destination(url, "Vinted")):
+            if attrs.get("role") == controlTypes.Role.LINK:
+                url = attrs.get("IAccessible::value")
+                if not any(_heading_destination(url, site) for site in ("OLX", "Vinted", "Pepper")):
+                    return native
+            elif (not {"comment", "userHtml-content"}.intersection(_field_classes(attrs))
+                    or not site_url(self.obj.documentURL, PEPPER_HOSTS)):
                 return native
             data = self.obj._shopping_headings()
             identifier = attrs.get("controlIdentifier_docHandle"), attrs.get("controlIdentifier_ID")
             if data is None or identifier not in data[3]:
                 return native
-            # Read the heading along with the original link so Enter and link navigation keep working.
+            # Announce the heading alongside the original control or comment text.
             field = textInfos.ControlField(
                 role=controlTypes.Role.HEADING,
                 level=LEVEL,
@@ -410,15 +535,71 @@ def _buffer_class(base):
     class OfferBuffer(base):
         TextInfo = OfferTextInfo
 
+        def _set_selection(self, info, reason=controlTypes.OutputReason.CARET):
+            if (getattr(self, "_pepper_reply_request", None) is not None
+                    and reason in {controlTypes.OutputReason.CARET, controlTypes.OutputReason.QUICKNAV}):
+                self._pepper_reply_request = None
+            return super()._set_selection(info, reason=reason)
+
         def _activatePosition(self, obj=None, info=None):
             navigation = getattr(self.rootNVDAObject, "_shopping_navigation", None)
-            if navigation is not None and self.isReady:
+            if self.isReady:
                 try:
                     position = info if info is not None else self.makeTextInfo(obj) if obj else self.selection
-                    navigation.remember_activation(self, position)
+                    if _heading_destination(self.documentURL, "Pepper"):
+                        self._remember_pepper_replies(position)
+                    if navigation is not None:
+                        navigation.remember_activation(self, position)
                 except (CallCancelled, COMError, LookupError, OSError):
                     pass
             return super()._activatePosition(obj=obj, info=info)
+
+        def _remember_pepper_replies(self, position):
+            self._pepper_reply_request = None
+            button = next(self._iterNodesByType("button", "up", position), None)
+            if not button or not PEPPER_MORE_REPLIES.fullmatch(button.label.strip()):
+                return
+            parent_id = _pepper_parent_at(button.textInfo)
+            cache = self._shopping_headings()
+            if not parent_id or cache is None:
+                return
+            previous = {item.comment_id for item in cache[2]
+                        if isinstance(item, _PepperCommentHeading) and item.parent_id == parent_id}
+            request = self.documentURL, parent_id, previous, monotonic() + 5
+            self._pepper_reply_request = request
+            core.callLater(150, self._focus_pepper_reply, request)
+
+        def _focus_pepper_reply(self, request):
+            if self._pepper_reply_request is not request:
+                return
+            self._pepper_reply_request = None
+            url, parent_id, previous, deadline = request
+            try:
+                if (monotonic() >= deadline or not self.isReady or not self.isAlive or self.passThrough
+                        or self.documentURL != url or getattr(api.getFocusObject(), "treeInterceptor", None) is not self):
+                    return
+                cache = self._shopping_headings()
+                reply = next((item for item in cache[2] if isinstance(item, _PepperCommentHeading)
+                              and item.parent_id == parent_id and item.comment_id not in previous), None) if cache else None
+                if reply is None:
+                    self._pepper_reply_request = request
+                    core.callLater(150, self._focus_pepper_reply, request)
+                    return
+                parent = next(self._iterNodesByAttribs({
+                    "IAccessible2::attribute_id": [f"comment-{parent_id}"],
+                }, nodeType="pepperReplyParent"), None)
+                caret = self.selection
+                # When the button disappears, NVDA can land at the end of the
+                # parent, which is also the start of the next comment.
+                if caret._startOffset and (parent is None
+                        or caret.compareEndPoints(parent.textInfo, "startToStart") < 0
+                        or caret.compareEndPoints(parent.textInfo, "startToEnd") > 0):
+                    return
+                speech.cancelSpeech()
+                reply.moveTo()
+                reply.report()
+            except (CallCancelled, COMError, LookupError, OSError):
+                return
 
         def event_treeInterceptor_gainFocus(self):
             super().event_treeInterceptor_gainFocus()

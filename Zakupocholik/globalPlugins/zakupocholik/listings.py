@@ -19,9 +19,11 @@ import winUser
 import wx
 
 from .browser import browser_page, has_olx_listing_filters
+from .headings import _link_content
 from .sites import (
-    LOCAL_HOSTS, OLX_HOSTS, VINTED_HOSTS, allegro_listing, aliexpress_item_id, aliexpress_listing,
-    is_offer_link, listing_results_key, offer_site, olx_storefront, results_site, site_url,
+    LOCAL_HOSTS, OLX_HOSTS, PEPPER_HOSTS, PEPPER_POST_SECTIONS, VINTED_HOSTS, allegro_listing, aliexpress_item_id,
+    aliexpress_listing, is_offer_link, listing_results_key, offer_site, olx_storefront, pepper_coupon_listing, pepper_listing,
+    pepper_post, results_site, site_url,
 )
 
 
@@ -33,6 +35,10 @@ OLX_LOCATION = re.compile(r"(.+?)\s+[–-]\s+(?:Odświeżono|Dzisiaj|Wczoraj|[0-
 OLX_STATES = frozenset({
     "nowe", "używane", "uszkodzone", "powystawowe / outlet", "odnowione / poleasingowe",
 })
+# Pepper uses these card wrappers on store pages, the coupon catalogue,
+# daily deals, and the seasonal and top-voucher collections.
+PEPPER_COUPON_CARDS = ("valueoffercard", "bannercard", "offercard", "f97kaq0", "_1ixcpfk0")
+COUPON_AMOUNT = re.compile(r"(\d)(zł|%)(deal|taniej|mniej|zniżki|rabatu)\b", re.I)
 RESULT_COUNTS = {
     "OLX": re.compile(rf"Znaleźliśmy\s+(?:ponad\s+)?(?P<number>{NUMBER})\s*ogłosze(?:nie|nia|ń)", re.I),
     "Vinted": re.compile(rf"(?<![0-9]){NUMBER}\s*\+?\s*wynik(?:ów|i|\b)", re.I),
@@ -47,12 +53,16 @@ EMPTY_RESULTS = {
 
 
 def listing_site(url):
+    if pepper_listing(url):
+        return "Pepper.pl"
     return "Allegro Lokalnie" if allegro_listing(url) else offer_site(url)
 
 
 def _offer_key(url):
     if item_id := aliexpress_item_id(url):
         return "aliexpress.com", item_id
+    if post := pepper_post(url):
+        return "pepper.pl", "/".join(post)
     parts = urlsplit(url)
     return parts.hostname.removeprefix("www.") if parts.hostname else "", parts.path.rstrip("/")
 
@@ -74,6 +84,10 @@ def _card_url(link, site, fields):
             return url
     elif site == "AliExpress":
         if (link.get("role") == controlTypes.Role.LINK and "search-card-item" in _classes(link)
+                and is_offer_link(url, site)):
+            return url
+    elif site == "Pepper.pl":
+        if (link.get("role") == controlTypes.Role.LINK and "thread-title" in _classes(link)
                 and is_offer_link(url, site)):
             return url
     elif is_offer_link(url, site):
@@ -203,9 +217,72 @@ def _aliexpress_summary(item):
     return label
 
 
+def _pepper_summary(item):
+    label = _text(item.textInfo.text)
+    if not label:
+        return None
+    link, fields = _link_fields(item)
+    card = next((field for field in reversed(fields) if field.get("IAccessible2::attribute_tag") == "article"
+                 and "thread" in _classes(field)), None)
+    if card is None:
+        return label
+    card_info = _field_text_info(item, card)
+    for part in card_info.getTextWithFields():
+        if (isinstance(part, textInfos.FieldCommand) and part.command == "controlStart"
+                and "thread-price" in _classes(part.field)):
+            price = _text(_field_text_info(item, part.field).text)
+            if price:
+                return f"{label.rstrip('.')}. Cena: {price}"
+    post = pepper_post(link.get("IAccessible::value"))
+    if post and post[0] == "promocje":
+        # Chrome can flatten the price span. The current price comes directly
+        # after the title, before the crossed-out price and shipping charge.
+        following = item.textInfo.copy()
+        following.collapse(end=True)
+        following.setEndPoint(card_info, "endToEnd")
+        price = next((_text(part) for part in following.getTextWithFields()
+                      if isinstance(part, str) and part.strip()), "")
+        if OLX_PRICE.fullmatch(price) or price.casefold() == "za darmo":
+            return f"{label.rstrip('.')}. Cena: {price}"
+    return label
+
+
+def _pepper_coupon_cards(document):
+    candidates = document._iterNodesByAttribs({
+        "IAccessible2::attribute_class": [VBufStorage_findMatch_word(name) for name in PEPPER_COUPON_CARDS],
+    }, nodeType="pepperCouponCard")
+    seen = set()
+    for card in candidates:
+        try:
+            title = next(document._iterNodesByType("heading", pos=card.textInfo), None)
+            if (not title or title.vbufFieldIdentifier in seen
+                    or title.textInfo.compareEndPoints(card.textInfo, "endToEnd") > 0):
+                continue
+            seen.add(title.vbufFieldIdentifier)
+            label = _text(title.textInfo.text)
+            if not label:
+                continue
+            _, parts, _ = _link_content(card.textInfo.getTextWithFields(), suppressed_roles={controlTypes.Role.GRAPHIC})
+            runs = dict.fromkeys(value for part in parts if (value := _text(part)))
+            summary = COUPON_AMOUNT.sub(r"\1 \2 \3", " ".join(runs))
+            summary = re.sub(r"(?<=\d)(?=zł\b)", " ", summary)
+            yield title, card.textInfo, summary or label
+        except (LookupError, ValueError):
+            continue
+
+
+def pepper_coupon_summary(document):
+    position = document.selection
+    for _, card, summary in _pepper_coupon_cards(document):
+        if (position.compareEndPoints(card, "startToStart") >= 0
+                and position.compareEndPoints(card, "startToEnd") < 0):
+            return summary
+    return None
+
+
 OFFER_SUMMARIES = {
     "OLX": _olx_summary, "Vinted": _vinted_summary, "Allegro Lokalnie": _local_summary,
-    "AliExpress": _aliexpress_summary,
+    "AliExpress": _aliexpress_summary, "Pepper.pl": _pepper_summary,
 }
 
 
@@ -218,9 +295,9 @@ def offer_summary(document, site):
 
 
 def _result_cards(document, site):
-    path = {"Vinted": "items", "AliExpress": "item"}.get(site, "oferta")
+    paths = PEPPER_POST_SECTIONS if site == "Pepper.pl" else ({"Vinted": "items", "AliExpress": "item"}.get(site, "oferta"),)
     for item in document._iterNodesByAttribs(
-        {"IAccessible::value": [VBufStorage_findMatch_word(path)]}, nodeType="shopOfferLink",
+        {"IAccessible::value": [VBufStorage_findMatch_word(path) for path in paths]}, nodeType="shopOfferLink",
     ):
         try:
             link, fields = _link_fields(item)
@@ -251,6 +328,12 @@ def _count_node(document, *classes):
 
 
 def result_count(document, site):
+    if site == "Pepper.pl":
+        if pepper_coupon_listing(document.documentURL):
+            count = sum(1 for _ in _pepper_coupon_cards(document))
+            return f"Wczytane karty kuponów i ofert: {count}."
+        count = len({_offer_key(url) for _, url in _result_cards(document, site)})
+        return f"Wczytane wpisy na tej stronie: {count}."
     limit = min(8000, document.makeTextInfo(textInfos.POSITION_ALL)._endOffset)
     start = 0
     if site == "OLX":
@@ -351,60 +434,73 @@ class ListingNavigation:
         if page and aliexpress_listing(page.url):
             site = "AliExpress"
         if not site:
-            ui.message("Otwórz listę wyników OLX, Vinted, Allegro Lokalnie lub AliExpress.")
+            ui.message("Otwórz listę wyników OLX, Vinted, Allegro Lokalnie, AliExpress lub Pepper.pl.")
             return
         document = page.document
         if not (document and document.isReady):
             ui.message("Poczekaj na wczytanie wyników i spróbuj ponownie.")
             return
+        coupons = site == "Pepper.pl" and pepper_coupon_listing(page.url)
         try:
             if site == "OLX" and not storefront and not has_olx_listing_filters(document):
                 ui.message("Otwórz listę wyników OLX.")
                 return
-            offers = _search_result_offers(document, site)
+            offers = (tuple((label, title.vbufFieldIdentifier) for title, _, label in _pepper_coupon_cards(document))
+                      if coupons else _search_result_offers(document, site))
         except (CallCancelled, COMError, LookupError, OSError):
             ui.message("Nie udało się odczytać wyników. Spróbuj ponownie.")
             return
         if not offers:
-            ui.message("Na tej stronie nie ma wczytanych ofert.")
+            ui.message("Na tej stronie nie ma wczytanych wpisów." if site == "Pepper.pl"
+                       else "Na tej stronie nie ma wczytanych ofert.")
             return
 
-        selected_url = None
+        noun = "wpis" if site == "Pepper.pl" else "ofertę"
+        selected = None
         gui.mainFrame.prePopup()
         try:
             with wx.SingleChoiceDialog(
                 gui.mainFrame,
-                "Wybierz ofertę strzałkami i naciśnij Enter, aby ją otworzyć.",
+                "Wybierz kartę strzałkami i naciśnij Enter, żeby przejść do niej na stronie."
+                if coupons else f"Wybierz {noun} strzałkami i naciśnij Enter.",
                 f"Wyniki wyszukiwania — {site}",
                 [label for label, _ in offers],
             ) as dialog:
                 self._offer_dialog = dialog
                 try:
                     dialog.SetSelection(0)
-                    dialog.FindWindow(wx.ID_OK).SetLabel("Otwórz ofertę")
+                    dialog.FindWindow(wx.ID_OK).SetLabel("Przejdź do karty" if coupons else f"Otwórz {noun}")
                     if dialog.ShowModal() == wx.ID_OK:
                         selection = dialog.GetSelection()
                         if selection != wx.NOT_FOUND:
-                            selected_url = offers[selection][1]
+                            selected = offers[selection][1]
                 finally:
                     self._offer_dialog = None
         finally:
             gui.mainFrame.postPopup()
-        if selected_url:
-            core.callLater(100, self._open_result, page, site, selected_url, 6)
+        if selected:
+            core.callLater(100, self._open_result, page, site, selected, 6)
 
-    def _open_result(self, page, site, url, attempts):
+    def _open_result(self, page, site, destination, attempts):
         if not self.active:
             return
         current = browser_page() if winUser.getForegroundWindow() == page.window else None
         if current is None and attempts:
-            core.callLater(100, self._open_result, page, site, url, attempts - 1)
+            core.callLater(100, self._open_result, page, site, destination, attempts - 1)
             return
         if not page.matches(current) or current.document is not page.document:
             ui.message("Karta wyników się zmieniła. Otwórz listę ofert ponownie.")
             return
         try:
-            target = _offer_key(url)
+            if site == "Pepper.pl" and pepper_coupon_listing(page.url):
+                for title, _, label in _pepper_coupon_cards(page.document):
+                    if title.vbufFieldIdentifier == destination:
+                        title.moveTo()
+                        ui.message(label)
+                        return
+                ui.message("Wybranej karty nie ma już na tej stronie Pepper.pl.")
+                return
+            target = _offer_key(destination)
             for item, candidate in _result_cards(page.document, site):
                 if _offer_key(candidate) == target:
                     self._remember(self.visits, page.window, Visit(urldefrag(page.url)[0], target))
@@ -444,7 +540,7 @@ class ListingNavigation:
         try:
             focus = api.getFocusObject()
             if (focus and focus.treeInterceptor is document
-                    and site_url(document.documentURL, OLX_HOSTS | VINTED_HOSTS | LOCAL_HOSTS)):
+                    and site_url(document.documentURL, OLX_HOSTS | VINTED_HOSTS | LOCAL_HOSTS | PEPPER_HOSTS)):
                 document._shop_listing_pending = True
                 wx.CallLater(300, self._observe, document)
         except (CallCancelled, COMError, LookupError, OSError):
@@ -477,7 +573,7 @@ class ListingNavigation:
                         visit.entered_offer = False
                 elif url != visit.listing:
                     visit.entered_offer = False
-            if site:
+            if site and site != "Pepper.pl":
                 self._announce_count(page, site)
         except (CallCancelled, COMError, LookupError, OSError):
             pass
@@ -513,7 +609,7 @@ class ListingNavigation:
         site = listing_site(page.url) if page else None
         visit = self.visits.get(page.window) if page else None
         if not (site and document and document.isReady):
-            ui.message("Otwórz listę wyników OLX, Vinted lub Allegro Lokalnie.")
+            ui.message("Otwórz listę wyników OLX, Vinted, Allegro Lokalnie lub Pepper.pl.")
             return
         if not visit or visit.listing != urldefrag(page.url)[0]:
             ui.message("Nie zapamiętano otwartej oferty z tej listy.")
@@ -532,7 +628,7 @@ class ListingNavigation:
         site = listing_site(page.url) if page else None
         document = page.document if page else None
         if not (site and document and document.isReady):
-            ui.message("Otwórz listę wyników OLX, Vinted lub Allegro Lokalnie.")
+            ui.message("Otwórz listę wyników OLX, Vinted, Allegro Lokalnie lub Pepper.pl.")
             return
         try:
             count = result_count(document, site)

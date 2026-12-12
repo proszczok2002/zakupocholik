@@ -11,8 +11,11 @@ from virtualBuffers import VBufStorage_findMatch_word
 
 from .browser import browser_page
 from .headings import vinted_description
-from .listings import listing_site, offer_summary
-from .sites import LOCAL_HOSTS, OLX_HOSTS, VINTED_HOSTS, aliexpress_listing, is_offer_link, olx_storefront, site_url
+from .listings import listing_site, offer_summary, pepper_coupon_summary
+from .sites import (
+    LOCAL_HOSTS, OLX_HOSTS, PEPPER_HOSTS, VINTED_HOSTS, aliexpress_listing, is_offer_link, olx_storefront,
+    pepper_coupon_listing, pepper_post, site_url,
+)
 
 
 def _text_with_block_breaks(info):
@@ -35,6 +38,20 @@ def _offer_description(document, site):
         }, nodeType="offerDescription"), None)
         # Chrome can concatenate paragraphs in the raw buffer text.
         return _text_with_block_breaks(item.textInfo) if item else None
+    if site == "Pepper.pl":
+        post = pepper_post(document.documentURL)
+        if post is None:
+            return None
+        article = next(document._iterNodesByAttribs({
+            "IAccessible2::attribute_id": [f"thread_details_{post[1]}"],
+        }, nodeType="offerDescription"), None)
+        if article:
+            body = next(document._iterNodesByAttribs({
+                "IAccessible2::attribute_class": [VBufStorage_findMatch_word("userHtml-content")],
+            }, nodeType="offerDescription", pos=article.textInfo), None)
+            if body and body.textInfo.compareEndPoints(article.textInfo, "endToEnd") <= 0:
+                return _text_with_block_breaks(body.textInfo)
+        return None
 
     # The OLX description wrapper's data-testid is absent from IA2. Match
     # the text block immediately following the site's "Opis" heading.
@@ -72,7 +89,7 @@ def _show_description(document, site, description):
     content = "<br>".join(escape(line) for line in description.splitlines())
     ui.browseableMessage(
         f"<h1>{title}</h1><p>{content}</p>",
-        "Opis produktu AliExpress" if site == "AliExpress" else f"Opis oferty {site}",
+        {"AliExpress": "Opis produktu AliExpress", "Pepper.pl": "Treść wpisu Pepper.pl"}.get(site, f"Opis oferty {site}"),
         isHtml=True,
         copyButton=True,
         closeButton=True,
@@ -139,9 +156,10 @@ def _read_aliexpress_offer(page, deadline=None):
 def focus_search(page):
     site = next((name for name, hosts in (
         ("OLX", OLX_HOSTS), ("Vinted", VINTED_HOSTS), ("Allegro Lokalnie", LOCAL_HOSTS),
+        ("Pepper.pl", PEPPER_HOSTS),
     ) if page and site_url(page.url, hosts)), None)
     if not site:
-        ui.message("Otwórz OLX, Vinted lub Allegro Lokalnie.")
+        ui.message("Otwórz OLX, Vinted, Allegro Lokalnie lub Pepper.pl.")
         return
     document = page.document
     if not document or not document.isReady:
@@ -159,6 +177,10 @@ def focus_search(page):
             if not (
                 (site == "OLX" and field_id == "search")
                 or (site == "Vinted" and field_id == "search_text")
+                or (site == "Pepper.pl" and (
+                    label == "wyszukaj sklep"
+                    or "input--search" in (field.get("IAccessible2::attribute_class") or "").split()
+                ))
                 or (site == "Allegro Lokalnie" and label in {
                     "fraza wyszukiwania", "wpisz czego szukasz", "czego szukasz?",
                 })
@@ -175,11 +197,46 @@ def focus_search(page):
     ui.message("Nie znaleziono pola wyszukiwania na tej stronie.")
 
 
+def focus_pepper_filters(page):
+    document = page.document
+    if not document or not document.isReady:
+        ui.message("Poczekaj na wczytanie listy Pepper.pl.")
+        return
+    try:
+        if pepper_coupon_listing(page.url):
+            for item in document._iterNodesByType("button"):
+                field = item.textInfo._getControlFieldAttribs(*item.vbufFieldIdentifier)
+                if (field.get("IAccessible2::attribute_id") or "").startswith("promotion-grid-group-") and item.obj:
+                    item.obj.setFocus()
+                    ui.message("Kategorie sklepów z kuponami Pepper.pl.")
+                    return
+            focus_search(page)
+            return
+        sort = next(document._iterNodesByAttribs({
+            "IAccessible2::attribute_tag": ["select"],
+            "IAccessible2::attribute_class": [VBufStorage_findMatch_word("select-ctrl")],
+        }, nodeType="pepperSort"), None)
+        if sort and sort.obj:
+            sort.obj.setFocus()
+            ui.message("Sortowanie Pepper.pl.")
+            return
+        view = next(document._iterNodesByAttribs({
+            "IAccessible2::attribute_class": [VBufStorage_findMatch_word("subNavMenu-link")],
+        }, nodeType="pepperView"), None)
+        if view and view.obj:
+            view.obj.setFocus()
+            ui.message("Zakładki listy Pepper.pl.")
+            return
+    except (CallCancelled, COMError, LookupError, NotImplementedError, OSError):
+        pass
+    ui.message("Na tej stronie Pepper.pl nie ma dostępnych opcji sortowania ani zakładek listy.")
+
+
 def read_offer(page):
     if page and is_offer_link(page.url, "AliExpress"):
         _read_aliexpress_offer(page)
         return
-    site = next((name for name in ("OLX", "Vinted", "Allegro Lokalnie")
+    site = next((name for name in ("OLX", "Vinted", "Allegro Lokalnie", "Pepper.pl")
                  if page and is_offer_link(page.url, name)), None)
     if site:
         document = page.document
@@ -190,7 +247,8 @@ def read_offer(page):
                     return
             except (CallCancelled, COMError, LookupError, OSError):
                 pass
-        ui.message("Nie znaleziono opisu. Poczekaj, aż strona oferty się załaduje.")
+        ui.message("Treść wpisu Pepper.pl jest jeszcze niedostępna." if site == "Pepper.pl"
+                   else "Nie znaleziono opisu. Poczekaj, aż strona oferty się załaduje.")
         return
     site = listing_site(page.url) if page else None
     if page and aliexpress_listing(page.url):
@@ -198,15 +256,22 @@ def read_offer(page):
     elif page and olx_storefront(page.url):
         site = "OLX"
     if not site:
-        ui.message("Otwórz listę ofert OLX, Vinted, Allegro Lokalnie lub AliExpress.")
+        ui.message("Otwórz listę ofert OLX, Vinted, Allegro Lokalnie, AliExpress lub Pepper.pl.")
         return
     document = page.document
     if document and document.isReady:
         try:
+            if site == "Pepper.pl" and pepper_coupon_listing(page.url):
+                if summary := pepper_coupon_summary(document):
+                    ui.message(summary)
+                else:
+                    ui.message("Przejdź do nagłówka karty kuponu i spróbuj ponownie.")
+                return
             if summary := offer_summary(document, site):
                 ui.message(summary)
                 return
         except (CallCancelled, COMError, LookupError, OSError):
             pass
     level = 3 if site in {"Allegro Lokalnie", "AliExpress"} else 4
-    ui.message(f"Przejdź klawiszem {level} na tytuł oferty i spróbuj ponownie.")
+    noun = "wpisu" if site == "Pepper.pl" else "oferty"
+    ui.message(f"Przejdź klawiszem {level} na tytuł {noun} i spróbuj ponownie.")

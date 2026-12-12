@@ -31,8 +31,9 @@ from .feedback import Feedback
 from .filter_navigation import catalog_filter_targets, open_catalog_filters, read_vinted_conditions
 from .headings import ShopDocument
 from .listings import ListingNavigation, listing_site
-from .navigation import focus_search, read_offer
-from .sites import ALIEXPRESS_HOSTS, FilterLoadError, allegro_listing, load_filters, parse_filter_form, site_url
+from .navigation import focus_pepper_filters, focus_search, read_offer
+from .pepper import PepperCategoriesDialog
+from .sites import ALIEXPRESS_HOSTS, PEPPER_HOSTS, FilterLoadError, allegro_listing, load_filters, parse_filter_form, site_url
 from .updater import UpdateManager
 
 
@@ -80,6 +81,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._loading = False
         self._catalog_filters_open = False
         self._aliexpress_account_dialog = None
+        self._pepper_categories_dialog = None
         self._active = True
         self._filter_cache = {}
         self._navigation = ListingNavigation()
@@ -94,6 +96,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             ("Ulubione listy…", self._favorites.open),
             ("Lista wyników wyszukiwania…", self._navigation.show_offers),
             ("Konto i zamówienia AliExpress…", self._show_aliexpress_account),
+            ("Kategorie Pepper.pl…", self._show_pepper_categories),
             ("Filtry bieżącej listy…", self._request_filters),
             ("Wczytaj filtry Allegro Lokalnie z pliku HTML…", self._request_saved_filters),
             ("Przejdź do pola wyszukiwania", focus_search),
@@ -185,6 +188,40 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def script_aliexpressAccount(self, gesture):
         wx.CallAfter(self._show_aliexpress_account, browser_page())
 
+    @script(description="Otwórz kategorie Pepper.pl", gesture="kb:NVDA+shift+alt+p")
+    def script_pepperCategories(self, gesture):
+        wx.CallAfter(self._show_pepper_categories, browser_page())
+
+    def _show_pepper_categories(self, page):
+        if not self._active:
+            return
+        if self._pepper_categories_dialog is not None:
+            dialog = self._pepper_categories_dialog
+            dialog.Raise()
+            if winUser.getForegroundWindow() != dialog.GetHandle():
+                winUser.setForegroundWindow(dialog.GetHandle())
+            return
+        if not (page and site_url(page.url, PEPPER_HOSTS)):
+            ui.message("Otwórz Pepper.pl w Chrome lub Firefoksie.")
+            return
+        target = None
+        gui.mainFrame.prePopup()
+        try:
+            with PepperCategoriesDialog(gui.mainFrame) as dialog:
+                self._pepper_categories_dialog = dialog
+                try:
+                    if dialog.ShowModal() == wx.ID_OK:
+                        target = dialog.result_url
+                finally:
+                    self._pepper_categories_dialog = None
+        except (OSError, ValueError):
+            log.debugWarning("Zakupocholik: lista kategorii Pepper.pl", exc_info=True)
+            ui.message("Nie udało się odczytać listy kategorii Pepper.pl.")
+        finally:
+            gui.mainFrame.postPopup()
+        if target:
+            core.callLater(120, self._focus_address, target, page, 5)
+
     def _show_aliexpress_account(self, page):
         if not self._active:
             return
@@ -219,6 +256,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     def _request_filters(self, page):
         site = listing_site(page.url) if page else None
+        if site == "Pepper.pl":
+            focus_pepper_filters(page)
+            return
         if site in {"OLX", "Vinted"}:
             # ShowModal must run outside NVDA's event queue so focus and speech
             # events can be processed while the dialog is open.
@@ -227,7 +267,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 wx.CallAfter(self._prepare_catalog_filters, page, site)
             return
         if site != "Allegro Lokalnie":
-            ui.message("Zakupocholik. Otwórz listę wyników OLX, Vinted lub Allegro Lokalnie.")
+            ui.message("Zakupocholik. Otwórz listę wyników OLX, Vinted, Allegro Lokalnie lub Pepper.pl.")
             return
         if self._loading:
             ui.message("Zakupocholik pobiera już filtry.")

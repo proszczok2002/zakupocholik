@@ -1,4 +1,4 @@
-ZAKUPOCHOLIK 1.24 — INSTRUKCJA
+ZAKUPOCHOLIK 1.25 — INSTRUKCJA
 
 Zakupocholik to dodatek do NVDA. Działa w Google Chrome i Firefoksie.
 
@@ -71,6 +71,41 @@ Na stronie AliExpress użyj NVDA+Shift+Alt+A lub wybierz
 wybierz „Moje zamówienia” albo „Ustawienia konta” i naciśnij Enter.
 Wybrana strona otwiera się w tej samej karcie Chrome lub Firefoksa.
 AliExpress może poprosić o zalogowanie.
+
+Pepper.pl — kategorie, okazje, kupony i dyskusje
+
+W trybie przeglądania klawisze 4 i Shift+4 przechodzą po dodanych
+nagłówkach okazji, kuponów i dyskusji. Enter na tytule otwiera wpis.
+H i lista Nagłówki pod NVDA+F7 obejmują także nagłówki portalu.
+
+NVDA+Shift+Alt+P otwiera wybór kategorii i podkategorii Pepper.pl.
+Wpisz fragment nazwy, np. „czesci samochodowe” lub „samochody”.
+Tab przechodzi do pasujących kategorii, a Enter otwiera wybraną.
+Polecenie „Kategorie Pepper.pl” jest też w menu Zakupocholik.
+
+- NVDA+Alt+S przechodzi do pola wyszukiwania. NVDA+Alt+F ustawia
+  fokus na sortowaniu albo na zakładkach bieżącego widoku.
+- NVDA+Shift+Alt+W pokazuje listę wczytanych wpisów. Wybierz wpis
+  strzałkami i otwórz go klawiszem Enter. NVDA+Alt+W liczy wpisy
+  wczytane na bieżącej stronie.
+- NVDA+Alt+O odczytuje kartę pod kursorem. W otwartej okazji,
+  kuponie lub dyskusji pokazuje treść wpisu z przyciskiem „Skopiuj”.
+- NVDA+Shift+Alt+L zapisuje bieżącą listę z jej ustawieniami
+  w „Ulubionych listach”. NVDA+Alt+B wraca na tytuł ostatnio
+  otwartego wpisu z tej samej listy.
+
+W katalogu „Kupony” i na stronach sklepów NVDA+Alt+S przechodzi
+do pola „Wyszukaj sklep”. NVDA+Shift+Alt+W pokazuje karty kuponów
+i ofert. Po wybraniu karty Enter przenosi kursor do jej nagłówka.
+Klawiszami H, 3 i 4 przejdziesz po nagłówkach portalu.
+
+W otwartym wpisie przejdź do sekcji Komentarze. Każdy wczytany
+komentarz i każda odpowiedź mają osobny nagłówek. Odczyt obejmuje
+dostępny nick autora i początek wypowiedzi. Nagłówek odpowiedzi
+wskazuje również, pod którym komentarzem się znajduje. Pełny tekst
+czytaj strzałkami. Po „Zobacz więcej odpowiedzi” w trybie przeglądania
+kursor NVDA przechodzi do pierwszej nowej odpowiedzi w tej rozmowie.
+Po zmianie strony komentarzy nawigacja obejmuje nowe wypowiedzi.
 
 Wszystkie polecenia znajdziesz w menu NVDA+N → Narzędzia → Zakupocholik.
 

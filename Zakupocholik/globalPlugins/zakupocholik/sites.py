@@ -6,7 +6,7 @@ import json
 import re
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qsl, quote, urlencode, urljoin, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urljoin, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
@@ -15,6 +15,9 @@ OLX_PAGE_HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)?olx\.pl"
 VINTED_HOSTS = frozenset({"vinted.pl", "www.vinted.pl"})
 LOCAL_HOSTS = frozenset({"allegrolokalnie.pl", "www.allegrolokalnie.pl"})
 ALIEXPRESS_HOSTS = frozenset({"aliexpress.com", "www.aliexpress.com", "pl.aliexpress.com"})
+PEPPER_HOSTS = frozenset({"pepper.pl", "www.pepper.pl"})
+PEPPER_POST_SECTIONS = ("promocje", "kupony", "dyskusji")
+PEPPER_POST_PATH = re.compile(r"/(" + "|".join(PEPPER_POST_SECTIONS) + r")/[^/]+-([0-9]+)/?")
 ALIEXPRESS_ITEM_PATH = re.compile(r"/item/([0-9]+)\.html")
 OLX_OFFER_PATHS = ("/d/oferta/", "/oferta/")
 START_SORT = "startingTime-desc"
@@ -82,6 +85,8 @@ def is_offer_link(url, site):
         return _has_offer_path(site_url(url, LOCAL_HOSTS), ("/oferta/",))
     if site == "AliExpress":
         return aliexpress_item_id(url) is not None
+    if site == "Pepper.pl":
+        return pepper_post(url) is not None
     return False
 
 
@@ -104,11 +109,43 @@ def allegro_listing(url):
     return bool(parts and (parts.path == "/oferty" or parts.path.startswith("/oferty/")))
 
 
+def pepper_post(url):
+    parts = site_url(url, PEPPER_HOSTS)
+    if parts and (match := PEPPER_POST_PATH.fullmatch(parts.path)):
+        return match.groups()
+    return None
+
+
+def pepper_coupon_listing(url):
+    parts = site_url(url, PEPPER_HOSTS)
+    if not parts:
+        return False
+    path = parts.path.rstrip("/")
+    return (path in {"/kupony", "/kupony/top-vouchers", "/kupony/okazje-dnia", "/kupony/xmas"}
+            or bool(re.fullmatch(r"/kupony/[a-z0-9-]+(?:\.[a-z0-9-]+)+", path)))
+
+
+def pepper_listing(url):
+    parts = site_url(url, PEPPER_HOSTS)
+    if not parts:
+        return False
+    path = unquote(parts.path).rstrip("/")
+    return (
+        path in {"", "/promocje", "/promocje-wszystkie", "/promocje-omówione", "/wszystkie",
+                 "/najgoretsze", "/gorące",
+                 "/dyskusji", "/dyskusji-omówione", "/search", "/search/dyskusji"}
+        or bool(re.fullmatch(r"/(?:grupa|wydarzenie)/[^/]+|/profile/[^/]+/(?:promocje|dyskusji)", path))
+        or pepper_coupon_listing(url)
+    )
+
+
 def results_site(url):
     if not isinstance(url, str) or any(ord(character) < 32 or ord(character) == 127 for character in url):
         return None
     if allegro_listing(url):
         return "Allegro Lokalnie"
+    if pepper_listing(url):
+        return "Pepper.pl"
     parts = site_url(url, VINTED_HOSTS)
     if parts and (parts.path == "/catalog" or parts.path.startswith("/catalog/")):
         return "Vinted"
