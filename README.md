@@ -37,6 +37,7 @@ Na ministronach sprzedawców OLX NVDA+Shift+Alt+W pokazuje wczytane oferty, a NV
 - **NVDA+Shift+Alt+P** otwiera wyszukiwany wybór kategorii i podkategorii, także gdy wpiszesz nazwę bez polskich znaków.
 - **H**, **4** i lista nagłówków **NVDA+F7** prowadzą po tytułach okazji, kuponów i dyskusji oraz po wczytanych komentarzach i odpowiedziach. **Enter** otwiera wpis. Po użyciu **Zobacz więcej odpowiedzi** kursor przechodzi do pierwszej nowej odpowiedzi w tej rozmowie.
 - W otwartym wpisie naciśnij **2**, aby z opisu przejść do komentarzy. Sekcja **Podobne oferty** ma poziom 3. Opcja nagłówków sekcji jest domyślnie zaznaczona w ustawieniach Pepper.pl.
+- Na nagłówku komentarza lub odpowiedzi strzałka w dół przechodzi od nicku do początku wypowiedzi. Strzałka w górę wraca z pierwszego wiersza treści na nick.
 - **NVDA+Shift+Alt+W** pokazuje wczytane wpisy i karty kuponów. **NVDA+Alt+W** podaje ich liczbę na bieżącej stronie. W katalogu kuponów **Enter** w oknie wyników przenosi do nagłówka wybranej karty.
 - **NVDA+Alt+S** przechodzi do wyszukiwarki, **NVDA+Alt+F** do sortowania lub zakładek listy, a **NVDA+Alt+O** odczytuje kartę albo otwiera treść wpisu z opcją kopiowania.
 

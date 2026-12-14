@@ -36,6 +36,8 @@ VINTED_PROFILE_PATH = re.compile(r"/member/([0-9]+)(?:-[^/]+)?/?")
 VINTED_PROFILE_VIEW_PATH = re.compile(r"/member/(?:general/search|following|followers|[0-9]+(?:-[^/]+)?)(?:/|$)")
 VINTED_ITEM_PATH = re.compile(r"/items/([0-9]+)(?:-[^/]+)?/?")
 PEPPER_COMMENT_ID = re.compile(r"(comment|reply)-([0-9]+)")
+PEPPER_COMMENT_AUTHOR = "overflow--ellipsis"
+PEPPER_COMMENT_BODY = "userHtml-content"
 PEPPER_COMMENTS_LEVEL = 2
 PEPPER_RELATED_LEVEL = 3
 PEPPER_COMMENTS_TITLE = re.compile(r"(?:[0-9][0-9 ]* )?komentarz(?:e|y)?", re.IGNORECASE)
@@ -124,12 +126,15 @@ class _OfferHeading(browseMode.TextInfoQuickNavItem):
 
 
 class _PepperCommentHeading(_OfferHeading):
-    def __init__(self, document, info, identifier, label, comment_id, parent_id, is_reply, native_heading):
+    def __init__(
+        self, document, info, identifier, label, comment_id, parent_id, is_reply, native_heading, *, body_info,
+    ):
         super().__init__(document, info, identifier, label)
         self.comment_id = comment_id
         self.parent_id = parent_id
         self.is_reply = is_reply
         self.native_heading = native_heading
+        self.body_info = body_info
 
 
 class _HeadingCache(NamedTuple):
@@ -396,7 +401,7 @@ def _pepper_sections(document, post, native, cards, comments):
             continue
         fields, _, _ = _link_content(item.textInfo.getTextWithFields())
         if _pepper_comment_ids(fields) or any(
-            field.get("landmark") in NAVIGATION_LANDMARKS or "userHtml-content" in _field_classes(field)
+            field.get("landmark") in NAVIGATION_LANDMARKS or PEPPER_COMMENT_BODY in _field_classes(field)
             for field in fields
         ):
             continue
@@ -461,16 +466,32 @@ def _pepper_comment_headings(document, excerpts):
             header = []
             body = None
             for field in fields[article:]:
-                if "userHtml-content" in _field_classes(field):
+                if {PEPPER_COMMENT_BODY, "comment-body"}.intersection(_field_classes(field)):
                     body = field
                     break
                 header.append(field)
             author = next((field for field in header if field.get("role") in {controlTypes.Role.BUTTON, controlTypes.Role.LINK}
-                           and "overflow--ellipsis" in _field_classes(field)), None)
-            name = " ".join(_field_text_info(document, item, author).text.split()) if author else ""
-            identifier = _field_identifier(body) if body else item.vbufFieldIdentifier
-            info = _field_text_info(document, item, body) if body else item.textInfo
-            preview = " ".join(info.text.split()).strip(" \u200b\ufffc") if body and excerpts else ""
+                           and PEPPER_COMMENT_AUTHOR in _field_classes(field)), None)
+            if body is None and author is not None:
+                # Chrome can expose the paragraphs without their enclosing body.
+                body = next((field for field in header[header.index(author) + 1:]
+                             if field.get("IAccessible2::attribute_tag") in {"p", "blockquote", "ul", "ol"}), None)
+                if body is not None:
+                    header = header[:header.index(body)]
+            author_info = _field_text_info(document, item, author) if author else None
+            name = " ".join(author_info.text.split()) if author_info else ""
+            body_info = _field_text_info(document, item, body) if body else None
+            preview = " ".join(body_info.text.split()).strip(" \u200b\ufffc") if body_info and excerpts else ""
+            # Move to the same part of the comment that quick navigation announces.
+            if name:
+                identifier = _field_identifier(author)
+                info = author_info
+            elif preview:
+                identifier = _field_identifier(body)
+                info = body_info
+            else:
+                identifier = item.vbufFieldIdentifier
+                info = item.textInfo
             label = name
             is_reply = identity[1] == "reply"
             if not is_reply:
@@ -485,7 +506,10 @@ def _pepper_comment_headings(document, excerpts):
             continue
         seen.add(identity[2])
         native_heading = any(field.get("role") == controlTypes.Role.HEADING for field in header)
-        yield _PepperCommentHeading(document, info, identifier, label, identity[2], parent_id, is_reply, native_heading)
+        yield _PepperCommentHeading(
+            document, info, identifier, label, identity[2], parent_id, is_reply, native_heading,
+            body_info=body_info if name else None,
+        )
 
 
 def _description_field(item):
@@ -625,18 +649,21 @@ def _buffer_class(base):
             native = super().getControlFieldSpeech(attrs, ancestorAttrs, fieldType, formatConfig, extraDetail, reason)
             if reason not in {controlTypes.OutputReason.CARET, controlTypes.OutputReason.SAYALL}:
                 return native
-            if attrs.get("role") == controlTypes.Role.LINK:
+            is_pepper_comment = (
+                {"comment", PEPPER_COMMENT_AUTHOR, PEPPER_COMMENT_BODY}.intersection(_field_classes(attrs))
+                and site_url(self.obj.documentURL, PEPPER_HOSTS)
+            )
+            if not is_pepper_comment:
+                if attrs.get("role") != controlTypes.Role.LINK:
+                    return native
                 url = attrs.get("IAccessible::value")
                 if not any(_heading_destination(url, site) for site in ("OLX", "Vinted", "Pepper")):
                     return native
-            elif (not {"comment", "userHtml-content"}.intersection(_field_classes(attrs))
-                    or not site_url(self.obj.documentURL, PEPPER_HOSTS)):
-                return native
             data = self.obj._shopping_headings()
             identifier = attrs.get("controlIdentifier_docHandle"), attrs.get("controlIdentifier_ID")
             if data is None or identifier not in data.entry_ids:
                 return native
-            # Announce the heading alongside the original control or comment text.
+            # The heading belongs to its anchor. Keep the original control available.
             field = textInfos.ControlField(
                 role=controlTypes.Role.HEADING,
                 level=LEVEL,
@@ -648,6 +675,41 @@ def _buffer_class(base):
 
     class OfferBuffer(base):
         TextInfo = OfferTextInfo
+
+        def _pepper_comment_line_target(self, direction):
+            caret = self.selection
+            if not caret.isCollapsed:
+                return None
+            headings = self._shopping_headings()
+            if headings is None:
+                return None
+            offset = caret._startOffset
+            for entry in headings.entries:
+                if not isinstance(entry, _PepperCommentHeading) or entry.body_info is None:
+                    continue
+                author, body = entry.textInfo, entry.body_info
+                if author._endOffset > body._startOffset or body.isCollapsed:
+                    continue
+                if direction > 0 and author._startOffset <= offset < author._endOffset:
+                    return Offsets(body._startOffset, body._startOffset)
+                if direction < 0 and body._startOffset <= offset < body._endOffset:
+                    first_line = body.copy()
+                    first_line.collapse()
+                    first_line.expand(textInfos.UNIT_LINE)
+                    if offset < first_line._endOffset:
+                        return Offsets(author._startOffset, author._startOffset)
+            return None
+
+        def _caretMovementScriptHelper(self, gesture, unit, direction=None, *args, **kwargs):
+            if unit == textInfos.UNIT_LINE and direction in (-1, 1) and not args and not kwargs and self.isReady:
+                try:
+                    target = self._pepper_comment_line_target(direction) if pepper_post(self.documentURL) else None
+                except (CallCancelled, COMError, LookupError, OSError):
+                    target = None
+                if target is not None:
+                    # The site can put the date and badges on separate buffer lines.
+                    return super()._caretMovementScriptHelper(gesture, unit, posConstant=target)
+            return super()._caretMovementScriptHelper(gesture, unit, direction, *args, **kwargs)
 
         def _set_selection(self, info, reason=controlTypes.OutputReason.CARET):
             if (getattr(self, "_pepper_reply_request", None) is not None
@@ -709,10 +771,13 @@ def _buffer_class(base):
                         or caret.compareEndPoints(parent.textInfo, "startToEnd") > 0):
                     return
                 speech.cancelSpeech()
-                reply.moveTo()
                 if tuple(map(str, reply.vbufFieldIdentifier)) in cache.entry_ids:
+                    reply.moveTo()
                     reply.report()
                 else:
+                    info = (reply.body_info if reply.body_info is not None else reply.textInfo).copy()
+                    info.collapse()
+                    self._set_selection(info, reason=controlTypes.OutputReason.QUICKNAV)
                     ui.message(reply.label)
             except (CallCancelled, COMError, LookupError, OSError):
                 return

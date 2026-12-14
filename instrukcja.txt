@@ -1,4 +1,4 @@
-ZAKUPOCHOLIK 1.27 — INSTRUKCJA
+ZAKUPOCHOLIK 1.28 — INSTRUKCJA
 
 Zakupocholik to dodatek do NVDA. Działa w Google Chrome i Firefoksie.
 
@@ -116,8 +116,10 @@ i Komentarze” jest domyślnie zaznaczona w ustawieniach Pepper.pl.
 Nagłówki wypowiedzi zaczynają się od dostępnego nicku autora albo
 treści. Nagłówek odpowiedzi wskazuje również, do kogo się odnosi. W „Ustawieniach
 portali” na zakładce Pepper.pl możesz osobno zaznaczyć główną listę,
-polecane wpisy, komentarze, odpowiedzi i fragmenty wypowiedzi. Pełny tekst
-czytaj strzałkami. Po „Zobacz więcej odpowiedzi” w trybie przeglądania
+polecane wpisy, komentarze, odpowiedzi i fragmenty wypowiedzi. W trybie
+przeglądania H lub 4 ustawia kursor na nicku autora. Strzałka w dół
+prowadzi do pierwszego wiersza wypowiedzi. Z tego wiersza strzałka
+w górę wraca na nick. Po „Zobacz więcej odpowiedzi” w trybie przeglądania
 kursor NVDA przechodzi do pierwszej nowej odpowiedzi w tej rozmowie.
 Po zmianie strony komentarzy nawigacja obejmuje nowe wypowiedzi.
 
