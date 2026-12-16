@@ -14,7 +14,7 @@ const english = {
     offerList: "Level 4 headings let you browse listing titles, including search results in OLX seller storefronts. Profile names are headings in people views such as the OLX watchlist and Vinted member search. NVDA can announce heading levels when reading with the arrow keys.",
     vintedSections: "On a Vinted listing, jump to photos, price, item details, description, purchase and contact, and seller information.",
     filters: "Allegro Lokalnie filters",
-    filterList: "Choose categories, price, location and attributes available for the current results.",
+    filterList: "Choose the listing type, category, price, location and attributes available for the current results.",
     filterSearch: "Type part of an option name to find it in the current filter group. Searching preserves your selections.",
     filterRemove: "Remove an individual active filter or clear all filters.",
     filterFallback: "If the request fails, the add-on can try to read the current tab's source in Chrome and Firefox. You can also load filters from a saved HTML page.",

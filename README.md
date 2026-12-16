@@ -67,7 +67,7 @@ Gdy bieżąca lista jest już w ulubionych, okno od razu ją zaznacza. Przycisk 
 
 - **OLX** – w oknie ustawisz cenę, stan przedmiotu, „Tylko z przesyłką” i „Tylko ze zdjęciem”, zależnie od bieżącej listy.
 - **Vinted** – w oknie ustawisz cenę, stan i sortowanie. Dodatkowe stany, takie jak „Nie w pełni sprawny”, zależą od kategorii.
-- **Allegro Lokalnie** – okno pokazuje filtry danej listy, takie jak stan, marka, cena i miejscowość. Gdy jest dostępna, grupa **Stan przedmiotu** jest od razu wybrana. W polu **Szukaj w opcjach grupy** możesz wpisać fragment nazwy.
+- **Allegro Lokalnie** – w grupie **Rodzaj ogłoszenia** możesz zaznaczyć jeden lub kilka rodzajów spośród **Kup teraz**, **Licytacja** i **Ogłoszenie**. Okno pokazuje też filtry danej listy, takie jak stan, marka, cena i miejscowość. W polu **Szukaj w opcjach grupy** możesz wpisać fragment nazwy. Rodzaj ogłoszenia usłyszysz w odczycie karty i na liście wczytanych wyników. Odczyt rodzaju możesz wyłączyć w ustawieniach portalu.
 
 Na OLX i Vinted przycisk **Przejdź do filtrów na stronie** prowadzi do pozostałych opcji.
 

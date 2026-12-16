@@ -1,4 +1,4 @@
-ZAKUPOCHOLIK 1.28 — INSTRUKCJA
+ZAKUPOCHOLIK 1.29 — INSTRUKCJA
 
 Zakupocholik to dodatek do NVDA. Działa w Google Chrome i Firefoksie.
 
@@ -166,6 +166,9 @@ sprzedawcy. Strzałki pozwalają odczytać oba panele sprzedawcy.
 4. Allegro Lokalnie — oferty i filtry
 
 Na listach ofert tytuły są nagłówkami poziomu 3. Używaj 3 i Shift+3.
+NVDA+Alt+O na karcie i lista wyników pod NVDA+Shift+Alt+W podają
+rodzaj ogłoszenia. Możesz wyłączyć ten odczyt na zakładce „Allegro
+Lokalnie” w Ustawieniach portali.
 
 1. Otwórz wyniki wyszukiwania albo kategorię na allegrolokalnie.pl.
 2. Naciśnij NVDA+N. Wybierz „Narzędzia”, otwórz podmenu
@@ -174,8 +177,11 @@ Na listach ofert tytuły są nagłówkami poziomu 3. Używaj 3 i Shift+3.
 3. Pole „Kategoria” pokazuje działy pasujące do bieżących wyników.
    Wybierz dział strzałkami i naciśnij „Przejdź do kategorii”.
    Po załadowaniu wyników użyj NVDA+Alt+F, by zobaczyć filtry tej kategorii.
-4. Przechodź między polami przez Tab i Shift+Tab. W „Cena od” lub
-   „Cena do” wpisz kwotę. Zależnie od listy są też inne zakresy liczbowe.
+4. Przechodź między polami przez Tab i Shift+Tab. W grupie „Rodzaj
+   ogłoszenia” zaznacz Spacją „Kup teraz”, „Licytacja” lub „Ogłoszenie”.
+   Możesz zaznaczyć kilka rodzajów. Bez zaznaczenia zobaczysz wszystkie.
+   W „Cena od” lub „Cena do” wpisz kwotę. Zależnie od listy są też inne
+   zakresy liczbowe.
 5. W polu „Grupa filtrów” wybierz np. „Stan przedmiotu” lub „Marka”.
    W polu „Szukaj w opcjach grupy” wpisz fragment nazwy, np. lenov,
    i naciśnij Enter. Wybieraj pasujące opcje strzałkami i spacją.

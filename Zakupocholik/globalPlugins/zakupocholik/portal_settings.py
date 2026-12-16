@@ -42,6 +42,7 @@ OPTIONS = {
     ),
     "Allegro Lokalnie": (
         ("Odczyt karty", {
+            "offerType": "Podawaj rodzaj ogłoszenia",
             "price": PRICE_LABEL,
             "condition": "Podawaj stan przedmiotu",
             "location": "Podawaj miejscowość",

@@ -25,7 +25,11 @@ class FiltersDialog(wx.Dialog):
         self.closed = False
         self.cleared = False
         self.has_location = site == "Allegro Lokalnie"
-        self.flag_group = None if self.has_location else form.flag_group
+        self.flag_group = (
+            next((group for group in form.groups if group.name == "typ"), None)
+            if self.has_location else form.flag_group
+        )
+        self.filter_groups = tuple(group for group in form.groups if group is not self.flag_group)
         self.selections = {
             group.name: {choice.value for choice in group.choices if choice.selected}
             for group in form.groups
@@ -47,10 +51,16 @@ class FiltersDialog(wx.Dialog):
 
         self.flag_controls = {}
         if self.flag_group:
+            flag_layout = layout
+            flag_parent = self.scroll
+            if self.has_location:
+                flag_layout = wx.StaticBoxSizer(wx.VERTICAL, self.scroll, "Rodzaj ogłoszenia")
+                layout.Add(flag_layout, flag=wx.EXPAND | wx.BOTTOM, border=7)
+                flag_parent = flag_layout.GetStaticBox()
             for choice in self.flag_group.choices:
-                control = wx.CheckBox(self.scroll, label=choice.label)
+                control = wx.CheckBox(flag_parent, label=choice.label)
                 control.SetValue(choice.selected)
-                layout.Add(control, flag=wx.EXPAND | wx.BOTTOM, border=7)
+                flag_layout.Add(control, flag=wx.EXPAND | wx.BOTTOM, border=7)
                 self.flag_controls[choice.value] = control
         self.number_controls = {}
         for field in form.numbers:
@@ -63,7 +73,7 @@ class FiltersDialog(wx.Dialog):
             if form.sort:
                 self.sort.SetSelection(next((i for i, item in enumerate(form.sort) if item.selected), 0))
             self.sort.Enable(bool(form.sort))
-        if form.groups or self.has_location:
+        if self.filter_groups or self.has_location:
             self._add_filter_groups(layout)
         if self.has_location:
             self._add_location_controls(layout)
@@ -97,13 +107,12 @@ class FiltersDialog(wx.Dialog):
         if first is None:
             first = next(iter(self.number_controls.values()), None)
         if first is None:
-            first = self.city_text if self.has_location else self.groups if form.groups else self.sort
+            first = self.city_text if self.has_location else self.groups if self.filter_groups else self.sort
         (first or apply).SetFocus()
 
     def _add_filter_groups(self, layout):
-        form = self.form
         self.groups = self._add_labeled(
-            layout, "Grupa filtrów", wx.Choice, choices=[group.label for group in form.groups],
+            layout, "Grupa filtrów", wx.Choice, choices=[group.label for group in self.filter_groups],
         )
         self.option_search = self._add_labeled(
             layout, "Szukaj w opcjach grupy", wx.TextCtrl, style=wx.TE_PROCESS_ENTER,
@@ -120,11 +129,11 @@ class FiltersDialog(wx.Dialog):
         self.groups.Bind(wx.EVT_CHOICE, self._change_group)
         self.option_search.Bind(wx.EVT_TEXT, self._filter_choices)
         self.option_search.Bind(wx.EVT_TEXT_ENTER, self._focus_choices)
-        self.groups.Enable(bool(form.groups))
-        self.option_search.Enable(bool(form.groups))
-        self.choices.Enable(bool(form.groups))
-        if form.groups:
-            self.groups.SetSelection(next((i for i, group in enumerate(form.groups) if group.name == "stan"), 0))
+        self.groups.Enable(bool(self.filter_groups))
+        self.option_search.Enable(bool(self.filter_groups))
+        self.choices.Enable(bool(self.filter_groups))
+        if self.filter_groups:
+            self.groups.SetSelection(next((i for i, group in enumerate(self.filter_groups) if group.name == "stan"), 0))
             self._change_group()
 
     def _add_location_controls(self, layout):
@@ -168,7 +177,7 @@ class FiltersDialog(wx.Dialog):
 
     def _save_group(self):
         if self.active_group >= 0:
-            group = self.form.groups[self.active_group]
+            group = self.filter_groups[self.active_group]
             selected = self.selections[group.name]
             selected.difference_update(choice.value for choice in self.visible_choices)
             selected.update(choice.value for index, choice in enumerate(self.visible_choices)
@@ -186,7 +195,7 @@ class FiltersDialog(wx.Dialog):
 
     def _show_choices(self):
         if self.active_group >= 0:
-            group = self.form.groups[self.active_group]
+            group = self.filter_groups[self.active_group]
             query = _search_text(self.option_search.GetValue()).strip()
             self.visible_choices = tuple(
                 choice for choice in group.choices if query in _search_text(choice.label)
@@ -270,7 +279,7 @@ class FiltersDialog(wx.Dialog):
             field.Clear()
         for group in self.form.groups:
             self.selections[group.name] = set(ALL_SOURCES) if group.name == "zrodlo" else set()
-        if self.form.groups:
+        if self.filter_groups:
             self.active_group = -1
             self._change_group()
         if self.form.sort:

@@ -34,6 +34,7 @@ VINTED_FEE = r"zawiera opłatę Vinted"
 VINTED_PRICES = re.compile(rf",\s*({VINTED_PRICE}),\s*({VINTED_PRICE})(?:\s+{VINTED_FEE})?\s*$", re.I)
 VINTED_SINGLE_PRICE = re.compile(rf",\s*({VINTED_PRICE})(?:\s+({VINTED_FEE}))?\s*$", re.I)
 OLX_PRICE = re.compile(rf"{NUMBER}(?:[.,][0-9]{{2}})?\s*zł(?:\s+do negocjacji)?", re.I)
+LOCAL_OFFER_TYPE = re.compile(r"(Kup teraz|Licytacja|Ogłoszenie)\s*$", re.I)
 OLX_LOCATION = re.compile(r"(.+?)\s+[–-]\s+(?:Odświeżono|Dzisiaj|Wczoraj|[0-9]{1,2}\s+[a-ząćęłńóśźż]+)\b", re.I)
 OLX_STATES = frozenset({
     "nowe", "używane", "uszkodzone", "powystawowe / outlet", "odnowione / poleasingowe",
@@ -137,6 +138,8 @@ def _local_fields(item):
             key = "price"
         elif "mlc-itembox__price" in classes:
             key = "priceBlock"
+        elif "mlc-itembox__offer-type" in classes:
+            key = "offerType"
         elif field.get("IAccessible2::attribute_tag") == "address":
             key = "location"
         if key and key not in result:
@@ -160,12 +163,31 @@ def _local_price(item, fields):
     return price
 
 
+def _local_offer_type(fields):
+    if (badge := fields.get("offerType")) and (label := _text(badge.text)):
+        return label
+    price = fields.get("priceBlock") or fields.get("price")
+    if price is None:
+        return None
+    before_price = fields["title"].copy()
+    before_price.collapse(end=True)
+    if before_price.compareEndPoints(price, "startToStart") >= 0:
+        return None
+    # The browser can expose the badge as ordinary text immediately before the price.
+    before_price.setEndPoint(price, "endToStart")
+    if offer_type := LOCAL_OFFER_TYPE.search(_text(before_price.text)):
+        return offer_type[1].capitalize()
+    return None
+
+
 def _local_summary(item):
     fields = _local_fields(item)
     if "title" not in fields:
         return None
     options = enabled_portal_options("Allegro Lokalnie")
     parts = [_text(fields["title"].text).rstrip(".")]
+    if "offerType" in options and (offer_type := _local_offer_type(fields)):
+        parts.append(offer_type)
     if "price" in options and (price := _local_price(item, fields)):
         parts.append(f"Cena: {price}")
     if "location" in options and "location" in fields and (location := _text(fields["location"].text)):
